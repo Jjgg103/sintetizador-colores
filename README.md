@@ -41,7 +41,8 @@ Cada tecla muestra también su nombre, para no depender solo del color.
 - [x] **Spaze:** la pantalla se oscurece y se llena de cuadros que suenan. De cada uno
       salen el nombre de la nota y figuras según la onda: círculos ondulados (seno),
       triángulos, ruedas dentadas (sierra) y cuadrados. También se toca con el teclado
-      del PC; se sale con `Esc`
+      del PC; se sale con `Esc`.
+      Al entrar avisa de los destellos y ofrece figuras sin movimiento
 
 ### Segunda etapa: modificar audio
 

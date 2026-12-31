@@ -78,6 +78,8 @@
     const lienzo = document.querySelector('#espacio');
     const ayuda = document.querySelector('#ayuda-spaze');
     const abrirBoton = document.querySelector('#abrir-spaze');
+    const aviso = document.querySelector('#aviso-spaze');
+    const mandos = caja.querySelector('.mandos');
     const resto = [...document.querySelectorAll('body > header, body > main, body > footer')];
     const pincel = lienzo.getContext('2d');
     const calma = matchMedia('(prefers-reduced-motion: reduce)');
@@ -87,6 +89,8 @@
     let anillos = [];
     let nombres = [];
     let abierto = false;
+    let avisando = false;
+    let quieto = false; // figuras sin movimiento, según lo elegido en el aviso
     let cuadroAnim = 0;
 
     const ahora = () => performance.now() / 1000;
@@ -121,7 +125,7 @@
       }
       const t = ahora();
       const color = tinta(midi);
-      encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: calma.matches ? 1 : 3, suelta: false });
+      encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: quieto ? 1 : 3, suelta: false });
       nombres.push({ x: cuadro.x, y: cuadro.y, lado: cuadro.lado, texto: Musica.nombre(midi), hex: color.hex, inicio: t });
       ayuda.classList.add('vista');
     }
@@ -137,7 +141,7 @@
     function emitir(t) {
       for (const [fuente, e] of encendidos) {
         if (t < e.proximo) continue;
-        if (e.faltan > 0 || (!e.suelta && !calma.matches)) {
+        if (e.faltan > 0 || (!e.suelta && !quieto)) {
           const agudo = Math.min(1, Math.max(0, (e.midi - 36) / 60));
           anillos.push({
             x: e.cuadro.x, y: e.cuadro.y, hex: e.tinta.hex, inicio: t,
@@ -155,7 +159,6 @@
       if (!abierto) return;
       cuadroAnim = requestAnimationFrame(dibujar);
       const t = ahora();
-      const quieto = calma.matches;
       emitir(t);
       anillos = anillos.filter((a) => t - a.inicio < VIDA);
       nombres = nombres.filter((n) => t - n.inicio < 1.8);
@@ -272,11 +275,26 @@
       principal.dispatchEvent(new Event('change'));
     }));
 
-    function abrir() {
+    // Primero el aviso de destellos; nada se mueve ni suena hasta elegir.
+    function avisar() {
       soltarTodo();
-      abierto = true;
+      avisando = true;
       caja.hidden = false;
+      aviso.hidden = false;
+      mandos.hidden = true;
+      lienzo.hidden = true;
       resto.forEach((el) => { el.inert = true; });
+      // Quien pidió menos movimiento en su sistema encuentra esa opción lista.
+      document.querySelector(calma.matches ? '#entrar-quieto' : '#entrar-spaze').focus();
+    }
+
+    function abrir(sinMovimiento) {
+      quieto = sinMovimiento;
+      avisando = false;
+      abierto = true;
+      aviso.hidden = true;
+      mandos.hidden = false;
+      lienzo.hidden = false;
       formas.forEach((r) => { r.checked = r.value === sinte.ajustes.onda; });
       ayuda.classList.remove('vista');
       medir();
@@ -290,9 +308,10 @@
     }
 
     function cerrar() {
-      if (!abierto) return;
+      if (!abierto && !avisando) return;
       soltarTodo();
       abierto = false;
+      avisando = false;
       cancelAnimationFrame(cuadroAnim);
       encendidos.clear();
       elegido.clear();
@@ -305,12 +324,15 @@
       abrirBoton.focus();
     }
 
-    abrirBoton.addEventListener('click', abrir);
+    abrirBoton.addEventListener('click', avisar);
+    document.querySelector('#entrar-spaze').addEventListener('click', () => abrir(false));
+    document.querySelector('#entrar-quieto').addEventListener('click', () => abrir(true));
+    document.querySelector('#volver-spaze').addEventListener('click', cerrar);
     document.querySelector('#cerrar-spaze').addEventListener('click', cerrar);
     addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) cerrar(); });
     new ResizeObserver(medir).observe(lienzo);
 
-    return { encender, apagar, medir, get abierto() { return abierto; } };
+    return { encender, apagar, medir, get abierto() { return abierto; }, get avisando() { return avisando; } };
   };
 })(typeof self !== 'undefined' ? self : this);

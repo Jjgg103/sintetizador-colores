@@ -126,7 +126,17 @@
 <footer>Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic). <a href="https://github.com/Jjgg103/sintetizador-colores">Código en GitHub</a></footer>
 
 <div id="spaze" role="dialog" aria-modal="true" aria-label="Spaze" hidden>
-  <div class="mandos">
+  <div id="aviso-spaze">
+    <h2>Aviso: luces y destellos</h2>
+    <p id="texto-aviso">Spaze muestra colores que parpadean, sobre todo al tocar muchas notas seguidas. Puede afectar a personas con epilepsia fotosensible o molestar a quienes son sensibles a la luz.</p>
+    <p>Sin movimiento, las figuras aparecen quietas y se apagan poco a poco.</p>
+    <div>
+      <button type="button" id="entrar-spaze" aria-describedby="texto-aviso">Entrar</button>
+      <button type="button" id="entrar-quieto" aria-describedby="texto-aviso">Entrar sin movimiento</button>
+      <button type="button" id="volver-spaze">Volver</button>
+    </div>
+  </div>
+  <div class="mandos" hidden>
     <fieldset>
       <legend class="oculto">Forma de onda y figura</legend>
       <label title="Seno"><input type="radio" name="forma-spaze" value="sine" aria-label="Seno"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10C7-3 15-3 20 10S33 23 38 10"/></svg></span></label>
@@ -137,7 +147,7 @@
     <p id="ayuda-spaze">Toca un cuadro</p>
     <button type="button" id="cerrar-spaze">Salir</button>
   </div>
-  <canvas id="espacio" tabindex="-1" role="img" aria-label="Espacio de cuadros que suenan. También se toca con las letras del teclado."></canvas>
+  <canvas id="espacio" hidden tabindex="-1" role="img" aria-label="Espacio de cuadros que suenan. También se toca con las letras del teclado."></canvas>
 </div>
 
 <script src="js/musica.js"></script>

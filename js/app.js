@@ -130,7 +130,7 @@
 
   // Teclado del PC.
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || spaze.avisando) return;
     const i = Musica.TECLAS_PC.indexOf(e.code);
     if (i >= 0 && i < cuantas()) {
       e.preventDefault();
