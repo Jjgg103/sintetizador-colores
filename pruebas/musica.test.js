@@ -52,3 +52,9 @@ test('envolvente: sube, llega a 1 y baja al sostén', () => {
   assert.equal(M.nivelEnvolvente(0.1, f), 1);
   assert.ok(Math.abs(M.nivelEnvolvente(5, f) - 0.5) < 1e-6);
 });
+
+test('sobre negro, las notas graves conservan su propio color', () => {
+  for (const r of Object.keys(M.REPARTOS)) {
+    for (let m = 24; m < 72; m++) assert.equal(M.colorClaro(m, r).hex, M.color(72 + M.clase(m), r).hex);
+  }
+});

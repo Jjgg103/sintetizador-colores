@@ -80,6 +80,12 @@
     return { hex, texto: conBlanco > conNegro ? '#ffffff' : '#000000', contraste: Math.max(conBlanco, conNegro) };
   }
 
+  // Color para dibujar sobre negro: la misma nota, subida a una octava clara.
+  function colorClaro(midi, reparto) {
+    while (midi < 72) midi += 12;
+    return color(midi, reparto);
+  }
+
   // Nivel de la envolvente (0 a 1) t segundos después de pulsar.
   function nivelEnvolvente(t, { ataque, caida, sosten }) {
     if (t <= 0) return 0;
@@ -97,7 +103,7 @@
 
   const Musica = {
     NOTAS, ESCALAS, REPARTOS, TECLAS_PC, clase, octava, nombre, esSostenido,
-    frecuencia, enEscala, color, nivelEnvolvente, inicioEstable,
+    frecuencia, enEscala, color, colorClaro, nivelEnvolvente, inicioEstable,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Musica;
   else raiz.Musica = Musica;

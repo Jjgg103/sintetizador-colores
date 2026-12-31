@@ -39,6 +39,7 @@
       <button type="button" id="subir" title="También con la tecla punto">Más agudo</button>
     </div>
     <label class="interruptor"><input type="checkbox" id="guia" role="switch"><span>Sin notas malas</span></label>
+    <button type="button" id="abrir-spaze" title="A oscuras y a pantalla completa">Spaze</button>
   </div>
 
   <div id="opciones-guia" hidden>
@@ -124,8 +125,24 @@
 
 <footer>Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic). <a href="https://github.com/Jjgg103/sintetizador-colores">Código en GitHub</a></footer>
 
+<div id="spaze" role="dialog" aria-modal="true" aria-label="Spaze" hidden>
+  <div class="mandos">
+    <fieldset>
+      <legend class="oculto">Forma de onda y figura</legend>
+      <label title="Seno"><input type="radio" name="forma-spaze" value="sine" aria-label="Seno"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10C7-3 15-3 20 10S33 23 38 10"/></svg></span></label>
+      <label title="Triángulo"><input type="radio" name="forma-spaze" value="triangle" aria-label="Triángulo"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10 11 2 29 18 38 10"/></svg></span></label>
+      <label title="Sierra"><input type="radio" name="forma-spaze" value="sawtooth" aria-label="Sierra"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18 20 2V18L38 2V18"/></svg></span></label>
+      <label title="Cuadrada"><input type="radio" name="forma-spaze" value="square" aria-label="Cuadrada"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18V2H20V18H38V2"/></svg></span></label>
+    </fieldset>
+    <p id="ayuda-spaze">Toca un cuadro</p>
+    <button type="button" id="cerrar-spaze">Salir</button>
+  </div>
+  <canvas id="espacio" tabindex="-1" role="img" aria-label="Espacio de cuadros que suenan. También se toca con las letras del teclado."></canvas>
+</div>
+
 <script src="js/musica.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/spaze.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@
     fuentes.set(fuente, midi);
     if (!yaSonaba) sinte.pulsar(midi);
     boton(midi)?.classList.add('suena');
+    spaze.encender(fuente, midi);
     actualizarSonando();
   }
 
@@ -33,6 +34,7 @@
     const midi = fuentes.get(fuente);
     if (midi === undefined) return;
     fuentes.delete(fuente);
+    spaze.apagar(fuente);
     if (sostenida(midi)) return;
     sinte.soltar(midi);
     boton(midi)?.classList.remove('suena');
@@ -40,6 +42,8 @@
   }
 
   const soltarTodo = () => [...fuentes.keys()].forEach(soltar);
+
+  const spaze = crearSpaze({ estado, sinte, tocar, soltar, soltarTodo });
 
   /* ---------- Teclado en pantalla ---------- */
 
@@ -93,6 +97,7 @@
     if (nueva === estado.octava) return;
     estado.octava = nueva;
     dibujarTeclado();
+    spaze.medir();
   }
 
   // Ratón y dedos: al arrastrar se pasa de una nota a otra.
@@ -171,7 +176,7 @@
     const notas = [...new Set(fuentes.values())].sort((a, b) => a - b);
     // La onda usa los tonos claros de cada nota, que se ven bien sobre negro.
     // Al soltar se conservan los colores: el final y el eco siguen sonando.
-    if (notas.length) colores = notas.map((m) => Musica.color(72 + Musica.clase(m), estado.reparto).hex);
+    if (notas.length) colores = notas.map((m) => Musica.colorClaro(m, estado.reparto).hex);
     $('#sonando').replaceChildren(...notas.map((m) => {
       const s = document.createElement('span');
       const { hex, texto } = Musica.color(m, estado.reparto);
@@ -185,6 +190,7 @@
 
   function dibujarOnda() {
     requestAnimationFrame(dibujarOnda);
+    if (spaze.abierto) return;
     const escala = devicePixelRatio || 1;
     const ancho = Math.round(lienzo.clientWidth * escala);
     const alto = Math.round(lienzo.clientHeight * escala);
