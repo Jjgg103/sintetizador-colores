@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sintetizador de colores</title>
+<meta name="description" content="Un sintetizador para aprender a crear música en el navegador: cada nota tiene un color y lo que suena se ve en pantalla.">
+<meta name="author" content="Juan José García Gil">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d4323a' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23e9b91f' d='M6 2h4v12H6z'/%3E%3Cpath fill='%23209fc4' d='M11 2h4v12h-4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header>
+  <h1>Sintetizador de colores</h1>
+  <div class="volumen">
+    <label for="volumen">Volumen</label>
+    <input type="range" id="volumen" min="0" max="1" step="0.01">
+    <output for="volumen"></output>
+  </div>
+</header>
+
+<main>
+  <section class="pantalla" aria-label="Onda en vivo">
+    <canvas id="onda" role="img" aria-label="Dibujo de la onda que está sonando"></canvas>
+    <p id="pista">Toca una tecla de color<span class="con-teclado">o pulsa <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> en tu teclado</span></p>
+    <div id="sonando" aria-hidden="true"></div>
+    <p class="nota-pie">25 milésimas de segundo de sonido. Cuanto más aguda la nota, más apretada la onda.</p>
+  </section>
+
+  <div class="barra">
+    <fieldset class="opciones">
+      <legend>Colores</legend>
+      <label title="En el orden del teclado: más fácil de memorizar"><input type="radio" name="reparto" value="cromatico" checked><span>En orden</span></label>
+      <label title="Círculo de quintas: las notas que suenan bien juntas tienen colores vecinos"><input type="radio" name="reparto" value="quintas"><span>Por quintas</span></label>
+    </fieldset>
+    <div class="octava" role="group" aria-label="Octava">
+      <button type="button" id="bajar" title="También con la tecla coma">Más grave</button>
+      <span id="rango" aria-live="polite"></span>
+      <button type="button" id="subir" title="También con la tecla punto">Más agudo</button>
+    </div>
+    <label class="interruptor"><input type="checkbox" id="guia" role="switch"><span>Sin notas malas</span></label>
+  </div>
+
+  <div id="opciones-guia" hidden>
+    <fieldset class="raices"><legend>Empieza en</legend><div id="raices"></div></fieldset>
+    <fieldset class="opciones">
+      <legend>Escala</legend>
+      <label><input type="radio" name="escala" value="pentatonica" checked><span>Pentatónica</span></label>
+      <label><input type="radio" name="escala" value="mayor"><span>Mayor</span></label>
+      <label><input type="radio" name="escala" value="menor"><span>Menor</span></label>
+      <label><input type="radio" name="escala" value="blues"><span>Blues</span></label>
+    </fieldset>
+    <p><span id="frase-escala">Cinco notas que combinan siempre. La mejor para empezar.</span> Las teclas grises no suenan.</p>
+  </div>
+
+  <div id="teclado" role="group" aria-label="Teclado de colores"></div>
+
+  <section class="controles" aria-label="Controles del sonido">
+    <fieldset class="formas">
+      <legend>Forma de onda</legend>
+      <p>El dibujo que se repite. Cambia el carácter del sonido, no la nota.</p>
+      <div>
+        <label><input type="radio" name="forma" value="sine"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10C7-3 15-3 20 10S33 23 38 10"/></svg>Seno</span></label>
+        <label><input type="radio" name="forma" value="triangle" checked><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10 11 2 29 18 38 10"/></svg>Triángulo</span></label>
+        <label><input type="radio" name="forma" value="sawtooth"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18 20 2V18L38 2V18"/></svg>Sierra</span></label>
+        <label><input type="radio" name="forma" value="square"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18V2H20V18H38V2"/></svg>Cuadrada</span></label>
+      </div>
+      <p id="frase-onda" aria-live="polite">Dulce, como una flauta.</p>
+    </fieldset>
+
+    <div class="control">
+      <label for="brillo">Filtro</label><output for="brillo"></output>
+      <input type="range" id="brillo" min="0" max="1" step="0.01" aria-describedby="d-brillo">
+      <p id="d-brillo">Deja pasar los agudos. Si lo bajas, suena como detrás de una puerta.</p>
+    </div>
+    <div class="control">
+      <label for="ataque">Entrada</label><output for="ataque"></output>
+      <input type="range" id="ataque" min="0" max="1" step="0.01" aria-describedby="d-ataque">
+      <p id="d-ataque">Lo que tarda la nota en aparecer: de golpe o poco a poco.</p>
+    </div>
+    <div class="control">
+      <label for="salida">Final</label><output for="salida"></output>
+      <input type="range" id="salida" min="0" max="1" step="0.01" aria-describedby="d-salida">
+      <p id="d-salida">Lo que sigue sonando la nota después de soltar la tecla.</p>
+    </div>
+    <div class="control">
+      <label for="eco">Eco</label><output for="eco"></output>
+      <input type="range" id="eco" min="0" max="1" step="0.01" aria-describedby="d-eco">
+      <p id="d-eco">Repite el sonido cada vez más bajo, como en una montaña.</p>
+    </div>
+
+    <details>
+      <summary>Más controles</summary>
+      <div class="rejilla">
+        <div class="control">
+          <label for="resonancia">Resonancia</label><output for="resonancia"></output>
+          <input type="range" id="resonancia" min="0" max="1" step="0.01" aria-describedby="d-resonancia">
+          <p id="d-resonancia">Resalta el sonido justo donde corta el filtro. Pruébala moviendo el filtro.</p>
+        </div>
+        <div class="control">
+          <label for="caida">Caída</label><output for="caida"></output>
+          <input type="range" id="caida" min="0" max="1" step="0.01" aria-describedby="d-caida">
+          <p id="d-caida">Lo que tarda en bajar desde el golpe inicial hasta el nivel sostenido.</p>
+        </div>
+        <div class="control">
+          <label for="sosten">Sostén</label><output for="sosten"></output>
+          <input type="range" id="sosten" min="0" max="1" step="0.01" aria-describedby="d-sosten">
+          <p id="d-sosten">El volumen mientras mantienes la tecla. En cero, suena como una cuerda pulsada.</p>
+        </div>
+        <div class="control">
+          <label for="ecoTiempo">Tiempo del eco</label><output for="ecoTiempo"></output>
+          <input type="range" id="ecoTiempo" min="0" max="1" step="0.01" aria-describedby="d-ecoTiempo">
+          <p id="d-ecoTiempo">Lo que tarda en llegar cada repetición.</p>
+        </div>
+        <div class="control">
+          <label for="ecoRepeticion">Repeticiones</label><output for="ecoRepeticion"></output>
+          <input type="range" id="ecoRepeticion" min="0" max="1" step="0.01" aria-describedby="d-ecoRepeticion">
+          <p id="d-ecoRepeticion">Cuánto se conserva en cada repetición: con más, el eco dura más.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic). <a href="https://github.com/Jjgg103/sintetizador-colores">Código en GitHub</a></footer>
+
+<script src="js/musica.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+# Sintetizador de colores
+
+Sintetizador didáctico para crear música en el navegador, donde cada nota tiene
+un color y lo que se oye siempre se ve en pantalla.
+
+**Probarlo:** https://jjgg103.github.io/sintetizador-colores/
+
+También funciona sin internet: basta con abrir `index.html`. No hay que instalar nada.
+
+## Cómo se toca
+
+- **Ratón o dedos:** toca las teclas de color; arrastra para pasar de una a otra.
+- **Teclado del PC:** de `Z` a `M` la primera octava (sostenidos en `S D G H J`) y de
+  `Q` a `I` la segunda (sostenidos en `2 3 5 6 7`).
+- **Cambiar de octava:** coma (más grave) y punto (más agudo).
+
+En pantallas pequeñas se muestra una sola octava. Algunos teclados no registran
+ciertas combinaciones de tres o más teclas a la vez; es un límite del teclado.
+
+## Los colores
+
+Cada una de las 12 notas conserva su color en todas las octavas: más oscuro en las
+graves, más claro en las agudas. Hay dos repartos y se puede alternar entre ellos:
+
+- **En orden (cromático):** Do rojo, Re naranja, Mi amarillo... Fácil de memorizar.
+- **Por quintas:** las notas a distancia de quinta tienen colores vecinos, lo que
+  ayuda a ver la armonía.
+
+Cada tecla muestra también su nombre, para no depender solo del color.
+
+## Funciones
+
+### Primera versión (hecha)
+
+- [x] Teclado de colores: ratón, dedos y teclado del PC
+- [x] Onda en vivo, pintada con los colores de las notas que suenan
+- [x] Forma de onda, filtro, envolvente y eco, cada uno con una frase que lo explica.
+      Los avanzados están en "Más controles"
+- [x] Modo "Sin notas malas": solo suenan las notas de la escala elegida
+
+### Segunda etapa: modificar audio
+
+- [ ] Abrir un archivo de audio y ver su onda
+- [ ] Cortar y unir trozos
+- [ ] Cambiar el tono y la velocidad
+- [ ] Aplicarle el filtro y el eco del sintetizador
+- [ ] Exportar a WAV
+
+### Después
+
+- [ ] Secuenciador: cuadrícula para pintar melodía y batería en bucle
+- [ ] Retos cortos: copiar una melodía, encontrar el acorde triste, imitar una campana
+- [ ] Guardar canciones
+- [ ] Controlador MIDI
+- [ ] Quizá: empaquetar como app de escritorio
+
+## Decisiones tomadas (31-12-2026)
+
+1. **Para quién:** principiantes de cualquier edad, con los controles avanzados escondidos.
+2. **Colores:** los dos repartos, empezando por el cromático.
+3. **Tecnología:** HTML, JavaScript y Web Audio, sin dependencias.
+
+## Código
+
+| Archivo | Contenido |
+|---|---|
+| `js/musica.js` | Notas, escalas, colores y envolvente. Sin sonido ni pantalla |
+| `js/audio.js` | Motor de sonido con Web Audio |
+| `js/app.js` | Teclado, onda y controles |
+| `pruebas/musica.test.js` | Pruebas de `musica.js`: `node --test pruebas/` |
+
+---
+
+Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic).

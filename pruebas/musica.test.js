@@ -1,0 +1,54 @@
+// Pruebas de la lógica musical. Se corren con: node --test pruebas/
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../js/musica.js');
+
+test('frecuencias: La 4 = 440 Hz y Do 4 = 261,63 Hz', () => {
+  assert.equal(M.frecuencia(69), 440);
+  assert.ok(Math.abs(M.frecuencia(60) - 261.6256) < 0.001);
+  assert.equal(M.nombre(60) + M.octava(60), 'Do4');
+});
+
+test('cada reparto usa 12 colores distintos', () => {
+  for (const r of Object.keys(M.REPARTOS)) {
+    const colores = new Set(Array.from({ length: 12 }, (_, i) => M.color(60 + i, r).hex));
+    assert.equal(colores.size, 12, r);
+  }
+});
+
+test('por quintas, una quinta avanza un solo color', () => {
+  for (let c = 0; c < 12; c++) {
+    assert.equal(M.REPARTOS.quintas((c + 7) % 12), (M.REPARTOS.quintas(c) + 1) % 12);
+  }
+});
+
+test('más claro cuanto más agudo, y el nombre siempre legible (4,5:1)', () => {
+  const luz = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const r of Object.keys(M.REPARTOS)) {
+    for (let m = 24; m <= 96; m++) {
+      assert.ok(M.color(m, r).contraste >= 4.5, `${r} ${m}`);
+      if (m >= 36) assert.ok(luz(M.color(m, r).hex) > luz(M.color(m - 12, r).hex), `${r} ${m}`);
+    }
+  }
+});
+
+test('escalas', () => {
+  const notas = (raiz, e) => Array.from({ length: 12 }, (_, i) => 60 + i).filter((m) => M.enEscala(m, raiz, e)).map(M.nombre);
+  assert.deepEqual(notas(0, 'mayor'), ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si']);
+  assert.deepEqual(notas(9, 'menor'), ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si']);
+  assert.deepEqual(notas(7, 'pentatonica'), ['Re', 'Mi', 'Sol', 'La', 'Si']);
+});
+
+test('25 teclas del PC, sin repetir', () => {
+  assert.equal(new Set(M.TECLAS_PC).size, 25);
+});
+
+test('envolvente: sube, llega a 1 y baja al sostén', () => {
+  const f = { ataque: 0.1, caida: 0.4, sosten: 0.5 };
+  assert.equal(M.nivelEnvolvente(0, f), 0);
+  assert.ok(Math.abs(M.nivelEnvolvente(0.05, f) - 0.5) < 1e-9);
+  assert.equal(M.nivelEnvolvente(0.1, f), 1);
+  assert.ok(Math.abs(M.nivelEnvolvente(5, f) - 0.5) < 1e-6);
+});

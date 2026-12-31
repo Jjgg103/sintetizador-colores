@@ -1,0 +1,134 @@
+/* Fondo gris neutro, como el de un estudio de color: los únicos colores son
+   los de las notas. */
+:root {
+  color-scheme: light;
+  --fondo: #dcdedb;
+  --tinta: #1b1d1c;
+  --suave: #4c514e;
+  --linea: #a9aeaa;
+  --claro: #f1f2f0;
+  --negro: #161817;
+  font-family: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); }
+header, main, footer { max-width: 1320px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 36px); }
+p { margin: 0; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+kbd { font: inherit; font-weight: 600; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 16px; }
+h1 { font-size: 1.5rem; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
+.volumen { display: flex; align-items: center; gap: 12px; }
+.volumen input { width: 130px; }
+output { font-variant-numeric: tabular-nums; color: var(--suave); }
+.volumen output { min-width: 3.4em; text-align: right; }
+
+/* Onda */
+.pantalla { position: relative; background: var(--negro); color: #e9ebe8; border-radius: 6px; height: clamp(170px, 27vh, 280px); overflow: hidden; }
+#onda { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pista { position: absolute; inset: 0 16px 50%; display: flex; text-align: center; font-size: 1.2rem; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35em; }
+#pista kbd { border: 1px solid #8b908c; border-radius: 4px; padding: 0 .4em; }
+.nota-pie { position: absolute; left: 16px; right: 16px; bottom: 9px; font-size: .82rem; color: #b4b9b5; }
+#sonando { position: absolute; left: 16px; top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+#sonando span { font-weight: 700; font-size: 1.1rem; padding: 2px 10px; border-radius: 4px; }
+
+/* Barra sobre el teclado */
+.barra, #opciones-guia { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding: 14px 0; }
+#opciones-guia { padding-top: 0; }
+#opciones-guia > p { color: var(--suave); }
+.opciones, .raices { display: flex; align-items: center; }
+.opciones legend, .raices legend { float: left; margin-right: 10px; }
+.opciones label span { display: block; padding: 7px 13px; background: var(--claro); border: 1px solid var(--linea); margin-left: -1px; cursor: pointer; }
+.opciones label:first-of-type span { border-radius: 5px 0 0 5px; }
+.opciones label:last-of-type span { border-radius: 0 5px 5px 0; }
+label:has(> input[type=radio]) { position: relative; }
+label > input[type=radio] { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.opciones input:checked + span, .formas input:checked + span { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.octava { display: flex; align-items: center; gap: 12px; }
+.octava button { padding: 7px 13px; background: var(--claro); border: 1px solid var(--linea); border-radius: 5px; cursor: pointer; }
+.octava button:hover:enabled { border-color: var(--tinta); }
+.octava button:disabled { opacity: .45; cursor: default; }
+#rango { min-width: 7.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.interruptor { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 40px; }
+.interruptor input { appearance: none; width: 44px; height: 24px; margin: 0; border-radius: 12px; background: #767c78; position: relative; cursor: pointer; }
+.interruptor input::after { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .12s; }
+.interruptor input:checked { background: var(--tinta); }
+.interruptor input:checked::after { transform: translateX(20px); }
+#raices { display: flex; flex-wrap: wrap; gap: 4px; }
+#raices span { display: grid; place-content: center; min-width: 44px; height: 38px; background: var(--color); color: var(--texto); border-radius: 4px; font-size: .9rem; font-weight: 600; }
+#raices input:checked + span { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 5px var(--tinta); }
+
+/* Teclado */
+#teclado {
+  --ancho: calc(100% / var(--blancas));
+  position: relative; height: clamp(210px, 34vh, 340px); background: var(--negro);
+  border-radius: 6px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.tecla {
+  position: absolute; top: 0; bottom: 0; left: calc(var(--col) * var(--ancho)); width: calc(var(--ancho) - 3px); margin-left: 1.5px;
+  border: 0; border-radius: 0 0 6px 6px; padding: 0 0 12px; background: var(--color); color: var(--texto);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; cursor: pointer;
+  transition: transform .06s; -webkit-tap-highlight-color: transparent;
+}
+.tecla.sostenido {
+  z-index: 1; bottom: 40%; width: calc(var(--ancho) * .64); margin-left: calc(var(--ancho) * -.32);
+  box-shadow: 0 0 0 3px var(--negro); padding-bottom: 8px;
+}
+.tecla .nota { font-weight: 700; font-size: 1.15rem; }
+.tecla.sostenido .nota { font-size: .88rem; }
+.tecla kbd { font-size: .88rem; font-weight: 400; }
+.tecla.suena { transform: translateY(6px); box-shadow: inset 0 0 0 5px #fff; }
+.tecla.sostenido.suena { box-shadow: inset 0 0 0 4px #fff, 0 0 0 3px var(--negro); }
+.tecla:focus-visible { outline: 3px solid #fff; outline-offset: -7px; z-index: 2; }
+.tecla.apagada { background: #585d5a; color: #c9cdca; cursor: default; }
+
+/* Controles */
+.controles { display: grid; grid-template-columns: minmax(300px, 1.7fr) repeat(4, minmax(150px, 1fr)); gap: 28px 32px; padding: 26px 0 32px; align-items: start; }
+.controles p { font-size: .9rem; color: var(--suave); }
+.formas legend, .control label { font-weight: 700; }
+.formas > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 6px; }
+.formas label span { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; background: var(--claro); border: 1px solid var(--linea); border-radius: 5px; font-size: .84rem; }
+.formas svg { width: 40px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; overflow: visible; }
+.control { display: grid; grid-template-columns: 1fr auto; align-content: start; }
+.control input, .control p { grid-column: 1 / -1; }
+details { grid-column: 1 / -1; border-top: 1px solid var(--linea); padding-top: 14px; }
+summary { cursor: pointer; font-weight: 700; width: fit-content; padding: 4px 0; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 32px; padding-top: 14px; }
+
+input[type=range] { appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--tinta) var(--lleno), var(--linea) var(--lleno)); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--tinta) var(--lleno), var(--linea) var(--lleno)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--tinta); border: 3px solid var(--claro); box-shadow: 0 0 0 1px var(--tinta); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--tinta); border: 3px solid var(--claro); box-shadow: 0 0 0 1px var(--tinta); }
+
+footer { padding-block: 16px 28px; font-size: .88rem; color: var(--suave); }
+footer a { color: var(--tinta); }
+
+@media (max-width: 1100px) {
+  .controles { grid-template-columns: 1fr 1fr; }
+  .formas { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .barra, #opciones-guia { gap: 12px 20px; }
+  .tecla kbd { display: none; }
+  .tecla .nota { font-size: 1rem; }
+  .tecla.sostenido .nota { font-size: .74rem; }
+  .controles { gap: 22px 20px; }
+  .octava { gap: 8px; }
+  .octava button { padding-inline: 9px; white-space: nowrap; font-size: .92rem; }
+  #rango { min-width: 6.6em; }
+  .opciones label span { padding-inline: 10px; }
+}
+@media (max-width: 460px) {
+  .controles { grid-template-columns: 1fr; }
+}
+@media (hover: none) and (pointer: coarse) { .con-teclado { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
