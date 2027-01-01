@@ -8,7 +8,7 @@
 <meta name="author" content="Juan José García Gil">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d4323a' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23e9b91f' d='M6 2h4v12H6z'/%3E%3Cpath fill='%23209fc4' d='M11 2h4v12h-4z'/%3E%3C/svg%3E">
 <!-- Al cambiar un archivo de css/ o js/, sube el número de ?v= en todos: evita mezclar versiones guardadas en caché. -->
-<link rel="stylesheet" href="css/estilo.css?v=8">
+<link rel="stylesheet" href="css/estilo.css?v=9">
 </head>
 <body>
 <header>
@@ -83,9 +83,27 @@
         <label><input type="radio" name="forma" value="triangle" checked><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10 11 2 29 18 38 10"/></svg>Triángulo</span></label>
         <label><input type="radio" name="forma" value="sawtooth"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18 20 2V18L38 2V18"/></svg>Sierra</span></label>
         <label><input type="radio" name="forma" value="square"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18V2H20V18H38V2"/></svg>Cuadrada</span></label>
+        <label><input type="radio" name="forma" value="propia"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 13C6 2 10 4 13 10S19 18 23 12M23 12 34 1 38 5 27 16 22 17Z"/></svg>Tuya</span></label>
       </div>
       <p id="frase-onda" aria-live="polite">Dulce, como una flauta.</p>
     </fieldset>
+
+    <div id="editor-onda" hidden>
+      <div class="editor-barra">
+        <h2>Tu onda</h2>
+        <p>Dibuja encima con el dedo o el ratón. Es un solo ciclo, que se repite cientos de veces por segundo.</p>
+      </div>
+      <canvas id="dibujo-onda" role="img" aria-label="Dibujo de un ciclo de tu onda. Para cambiarla sin dibujar, usa los botones."></canvas>
+      <div class="editor-barra" role="group" aria-label="Cambiar tu onda">
+        <button type="button" id="escuchar" aria-pressed="false">Escuchar</button>
+        <button type="button" id="suavizar">Suavizar</button>
+        <span>Empezar desde:</span>
+        <button type="button" data-ciclo="sine">Seno</button>
+        <button type="button" data-ciclo="triangle">Triángulo</button>
+        <button type="button" data-ciclo="sawtooth">Sierra</button>
+        <button type="button" data-ciclo="square">Cuadrada</button>
+      </div>
+    </div>
 
     <div class="control">
       <label for="brillo">Filtro</label><output for="brillo"></output>
@@ -161,6 +179,7 @@
       <label title="Triángulo"><input type="radio" name="forma-spaze" value="triangle" aria-label="Triángulo"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10 11 2 29 18 38 10"/></svg></span></label>
       <label title="Sierra"><input type="radio" name="forma-spaze" value="sawtooth" aria-label="Sierra"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18 20 2V18L38 2V18"/></svg></span></label>
       <label title="Cuadrada"><input type="radio" name="forma-spaze" value="square" aria-label="Cuadrada"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 18V2H20V18H38V2"/></svg></span></label>
+      <label title="Tuya: la que dibujaste"><input type="radio" name="forma-spaze" value="propia" aria-label="Tuya"><span><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 13C6 2 10 4 13 10S19 18 23 12M23 12 34 1 38 5 27 16 22 17Z"/></svg></span></label>
     </fieldset>
     <p id="ayuda-spaze">Toca una figura</p>
     <div class="acciones">
@@ -172,9 +191,9 @@
   <canvas id="espacio" hidden tabindex="-1" role="img" aria-label="Espacio de figuras que suenan. También se toca con las letras del teclado."></canvas>
 </div>
 
-<script src="js/musica.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/spaze.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/musica.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/spaze.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

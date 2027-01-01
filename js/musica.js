@@ -159,14 +159,16 @@
   const altavoz = (f) => 1 / Math.sqrt(1 + Math.pow(250 / f, 4));
 
   // Lo fuerte que se percibe una nota, en decibelios (solo sirve para comparar).
+  // "onda" es un nombre o, si la dibujó la persona, la lista de sus armónicos.
   function sonoridad(midi, onda, brillo) {
     const f0 = frecuencia(midi);
     const fc = corte(brillo);
+    const fuerza = Array.isArray(onda) ? (n) => onda[n - 1] || 0 : ARMONICOS[onda];
     let potencia = 0;
     for (let n = 1; n <= 60 && n * f0 < 16000; n++) {
       const f = n * f0;
       const filtro = 1 / Math.sqrt(1 + Math.pow(f / fc, 4));
-      potencia += (ARMONICOS[onda](n) * filtro * altavoz(f) * oido(f)) ** 2;
+      potencia += (fuerza(n) * filtro * altavoz(f) * oido(f)) ** 2;
     }
     return 10 * Math.log10(potencia);
   }
@@ -179,6 +181,7 @@
     const todas = Array.from({ length: 80 }, (_, i) => 24 + i);
     const abierto = todas.map((m) => sonoridad(m, onda, 1));
     let umbral = Math.max(...abierto) - MARGEN;
+    if (!Number.isFinite(umbral)) return { min: 24, max: 103 }; // onda plana: no suena
     // Cerrar el filtro nunca hace audible un grave que no lo era.
     const notas = todas.slice(abierto.findIndex((db) => db >= umbral));
     const niveles = notas.map((m) => sonoridad(m, onda, brillo));
@@ -190,10 +193,51 @@
     }
   }
 
+  /* ---------- Onda dibujada ---------- */
+
+  // Un ciclo de cada onda conocida, en n puntos de -1 a 1, para empezar a editar.
+  const CICLOS = {
+    sine: (x) => Math.sin(2 * Math.PI * x),
+    triangle: (x) => 1 - 4 * Math.abs(((x + 0.75) % 1) - 0.5),
+    sawtooth: (x) => 2 * ((x + 0.5) % 1) - 1,
+    square: (x) => (x < 0.5 ? 1 : -1),
+  };
+  const ciclo = (onda, n) => Array.from({ length: n }, (_, i) => CICLOS[onda](i / n));
+
+  // Descompone un ciclo en sus armónicos (serie de Fourier), como los pide Web Audio.
+  function analizarCiclo(puntos, cuantos) {
+    const n = puntos.length;
+    const real = new Float32Array(cuantos + 1);
+    const imag = new Float32Array(cuantos + 1);
+    for (let k = 1; k <= cuantos; k++) {
+      for (let i = 0; i < n; i++) {
+        const a = (2 * Math.PI * k * i) / n;
+        real[k] += (puntos[i] * Math.cos(a) * 2) / n;
+        imag[k] += (puntos[i] * Math.sin(a) * 2) / n;
+      }
+    }
+    const fuerzas = Array.from({ length: cuantos }, (_, i) => Math.hypot(real[i + 1], imag[i + 1]));
+    // Volumen parecido al de las otras ondas, se dibuje lo que se dibuje.
+    const oida = Math.sqrt(fuerzas.reduce((s, f, i) => s + (f * oido(262 * (i + 1))) ** 2, 0));
+    const plana = oida < 0.004;
+    return { real, imag, fuerzas: plana ? [] : fuerzas, nivel: plana ? 0 : Math.min(0.6, 0.09 / oida) };
+  }
+
+  // Redondea las esquinas: cada punto pasa a ser la media de sus vecinos.
+  function suavizar(puntos) {
+    const n = puntos.length;
+    const r = Math.round(n / 40);
+    return puntos.map((_, i) => {
+      let s = 0;
+      for (let d = -r; d <= r; d++) s += puntos[(i + d + n) % n];
+      return s / (2 * r + 1);
+    });
+  }
+
   const Musica = {
     NOTAS, ESCALAS, REPARTOS, TECLAS_PC, clase, octava, nombre, esSostenido,
     frecuencia, enEscala, color, colorClaro, nivelEnvolvente, inicioEstable,
-    corte, sonoridad, rangoAudible,
+    corte, sonoridad, rangoAudible, ciclo, analizarCiclo, suavizar,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Musica;
   else raiz.Musica = Musica;

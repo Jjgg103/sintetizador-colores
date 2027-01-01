@@ -19,6 +19,7 @@
     sine: (a) => 1 + 0.07 * Math.sin(a * 12),
     triangle: poligono(3, -Math.PI / 2),
     square: poligono(4, Math.PI / 4),
+    propia: poligono(6, -Math.PI / 2), // la onda dibujada: hexágonos
     sawtooth: (a) => 0.84 + 0.2 * (resto(a, VUELTA / DIENTES) / (VUELTA / DIENTES)),
   };
 
@@ -30,6 +31,7 @@
     sine: vertices(120, 0, FIGURAS.sine),
     triangle: vertices(3, -Math.PI / 2, FIGURAS.triangle),
     square: vertices(4, Math.PI / 4, FIGURAS.square),
+    propia: vertices(6, -Math.PI / 2, FIGURAS.propia),
     sawtooth: Array.from({ length: DIENTES }, (_, i) => {
       const a = (i * VUELTA) / DIENTES;
       const b = a + VUELTA / DIENTES;
@@ -42,7 +44,7 @@
   // lo que va del centro al lado más cercano.
   // - Cuadrados: cuadrícula.
   // - Triángulos: uno derecho y otro invertido, encajados.
-  // - Ruedas y círculos: como un panal; los salientes de uno entran en el otro.
+  // - Hexágonos, ruedas y círculos: como un panal; los salientes de uno entran en el otro.
   //   "orilla" es lo que se ve de ellos hacia arriba y abajo: el borde les recorta
   //   apenas los salientes, para no dejar una franja vacía.
   const panal = (distancia, orilla, hueco) => ({
@@ -53,6 +55,7 @@
     triangle: { pasoX: Math.sqrt(3) / 2, pasoY: 1.5, hueco: 0.5 },
     square: { pasoX: Math.SQRT2, pasoY: Math.SQRT2, hueco: Math.SQRT1_2 },
     sawtooth: panal(1.88, 0.85, 0.84),
+    propia: panal(Math.sqrt(3), 0.8, Math.sqrt(3) / 2),
   };
 
   // Elige cuántas columnas y filas caben con piezas de buen tamaño, estirándolas

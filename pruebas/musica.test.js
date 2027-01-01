@@ -94,3 +94,33 @@ test('un solo color: 12 tonos distintos de la misma familia, legibles y más cla
     assert.ok(r2 > b2 && b2 > g2, `rosa ${m}: ${r2},${g2},${b2}`);
   }
 });
+
+test('onda dibujada: los armónicos reconstruyen el dibujo', () => {
+  for (const onda of ['sine', 'triangle', 'sawtooth', 'square']) {
+    const c = M.ciclo(onda, 512);
+    const { real, imag, fuerzas, nivel } = M.analizarCiclo(c, 100);
+    let error = 0;
+    for (let i = 0; i < 512; i++) {
+      let v = 0;
+      for (let k = 1; k <= 100; k++) v += real[k] * Math.cos((2 * Math.PI * k * i) / 512) + imag[k] * Math.sin((2 * Math.PI * k * i) / 512);
+      error += (v - c[i]) ** 2 / 512;
+    }
+    assert.ok(Math.sqrt(error) < 0.1, `${onda}: ${Math.sqrt(error)}`);
+    assert.ok(nivel > 0.05 && nivel < 0.4, `${onda}: ${nivel}`);
+    // Only trata igual la onda conocida y su copia dibujada.
+    const a = M.rangoAudible(onda, 0.7);
+    const b = M.rangoAudible(fuerzas, 0.7);
+    assert.ok(Math.abs(a.min - b.min) <= 1, `${onda}: ${a.min} y ${b.min}`);
+  }
+});
+
+test('onda dibujada: una línea plana no suena ni bloquea nada', () => {
+  for (const v of [0, 0.7]) {
+    const r = M.analizarCiclo(new Array(512).fill(v), 100);
+    assert.equal(r.nivel, 0);
+    assert.deepEqual(M.rangoAudible(r.fuerzas, 0.7), { min: 24, max: 103 });
+  }
+  const s = M.suavizar(M.ciclo('square', 512));
+  assert.equal(s.length, 512);
+  assert.ok(Math.max(...s.map((x, i) => Math.abs(x - s[(i + 1) % 512]))) < 0.2);
+});

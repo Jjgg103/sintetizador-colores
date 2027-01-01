@@ -15,7 +15,8 @@
   /* ---------- Notas ---------- */
 
   // En modo Only, primera y última nota que se oyen bien con la onda y el filtro.
-  const rango = () => (estado.only ? Musica.rangoAudible(sinte.ajustes.onda, sinte.ajustes.brillo) : null);
+  const rango = () => (estado.only ? Musica.rangoAudible(
+    sinte.ajustes.onda === 'propia' ? sinte.propia.fuerzas : sinte.ajustes.onda, sinte.ajustes.brillo) : null);
   const audible = (midi, r = rango()) => !r || (midi >= r.min && midi <= r.max);
   const permitida = (midi, r) => audible(midi, r)
     && (!estado.guia || Musica.enEscala(midi, estado.raiz, estado.escala));
@@ -46,7 +47,11 @@
     actualizarSonando();
   }
 
-  const soltarTodo = () => [...fuentes.keys()].forEach(soltar);
+  const soltarTodo = () => {
+    [...fuentes.keys()].forEach(soltar);
+    $('#escuchar').setAttribute('aria-pressed', false);
+    $('#escuchar').textContent = 'Escuchar';
+  };
 
   const spaze = crearSpaze({ estado, sinte, tocar, soltar, soltarTodo, rango });
 
@@ -110,7 +115,7 @@
 
   // Al cambiar la onda, el filtro o el modo Only cambia qué notas se oyen.
   function revisarAudibles() {
-    for (const [fuente, midi] of [...fuentes]) if (!permitida(midi)) soltar(fuente);
+    for (const [fuente, midi] of [...fuentes]) if (fuente !== 'editor' && !permitida(midi)) soltar(fuente);
     dibujarTeclado();
     spaze.medir();
   }
@@ -308,11 +313,117 @@
     triangle: 'Dulce, como una flauta.',
     sawtooth: 'Brillante y rasposa, como un violín.',
     square: 'Hueca, como un videojuego antiguo.',
+    propia: 'La que tú dibujes. Con picos suena brillante; con curvas, suave.',
   };
   const alElegir = (nombre, hacer) => document.querySelectorAll(`input[name="${nombre}"]`)
     .forEach((r) => r.addEventListener('change', () => hacer(r.value)));
 
+  /* ---------- Editor de la onda ---------- */
+
+  const PUNTOS = 512; // de un ciclo
+  const ARMONICOS = 100;
+  const tablero = $('#dibujo-onda');
+  const lapiz = tablero.getContext('2d');
+  let puntos = null;
+  let pendiente = 0;
+  try {
+    const guardada = JSON.parse(localStorage.getItem('onda-propia'));
+    if (Array.isArray(guardada) && guardada.length === PUNTOS
+      && guardada.every((v) => Number.isFinite(v) && Math.abs(v) <= 1)) puntos = guardada;
+  } catch { /* sin memoria en este navegador: se empieza de cero */ }
+
+  function pintarTablero() {
+    const escala = devicePixelRatio || 1;
+    const ancho = Math.round(tablero.clientWidth * escala);
+    const alto = Math.round(tablero.clientHeight * escala);
+    if (!ancho || !puntos) return;
+    tablero.width = ancho;
+    tablero.height = alto;
+    const y = (v) => alto / 2 - v * alto * 0.45;
+    lapiz.lineWidth = escala;
+    lapiz.strokeStyle = '#4a4d4b';
+    lapiz.beginPath();
+    for (const v of [-1, 0, 1]) { lapiz.moveTo(0, y(v)); lapiz.lineTo(ancho, y(v)); }
+    for (const x of [0.25, 0.5, 0.75]) { lapiz.moveTo(x * ancho, 0); lapiz.lineTo(x * ancho, alto); }
+    lapiz.stroke();
+    lapiz.lineWidth = 3.5 * escala;
+    lapiz.lineJoin = 'round';
+    lapiz.strokeStyle = Musica.colorClaro(60, estado.reparto).hex;
+    lapiz.beginPath();
+    for (let i = 0; i <= PUNTOS; i++) lapiz.lineTo((i / PUNTOS) * ancho, y(puntos[i % PUNTOS]));
+    lapiz.stroke();
+  }
+  // Como mucho una vez por fotograma, aunque el dedo mande muchos puntos.
+  function ondaCambiada() {
+    pendiente ||= requestAnimationFrame(() => {
+      pendiente = 0;
+      pintarTablero();
+      sinte.dibujada(Musica.analizarCiclo(puntos, ARMONICOS));
+    });
+  }
+  function ondaTerminada() {
+    sinte.dibujada(Musica.analizarCiclo(puntos, ARMONICOS));
+    pintarTablero();
+    if (estado.only) revisarAudibles();
+    try { localStorage.setItem('onda-propia', JSON.stringify(puntos.map((v) => Math.round(v * 1e3) / 1e3))); } catch { /* no se guarda */ }
+  }
+
+  let trazo = null; // { id, i, v }: último punto del dibujo en curso
+  function dibujarHasta(e) {
+    const r = tablero.getBoundingClientRect();
+    const i = Math.min(PUNTOS - 1, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * PUNTOS)));
+    const v = Math.min(1, Math.max(-1, (r.top + r.height / 2 - e.clientY) / (r.height * 0.45)));
+    const desde = trazo.i ?? i;
+    const antes = trazo.v ?? v;
+    const pasos = Math.max(1, Math.abs(i - desde));
+    for (let k = 0; k <= pasos; k++) {
+      puntos[desde + Math.sign(i - desde) * k] = i === desde ? v : antes + ((v - antes) * k) / pasos;
+    }
+    trazo.i = i;
+    trazo.v = v;
+    ondaCambiada();
+  }
+  tablero.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || trazo) return;
+    trazo = { id: e.pointerId };
+    tablero.setPointerCapture(e.pointerId);
+    dibujarHasta(e);
+  });
+  tablero.addEventListener('pointermove', (e) => {
+    if (trazo?.id !== e.pointerId) return;
+    const juntos = e.getCoalescedEvents?.() || [];
+    for (const p of juntos.length ? juntos : [e]) dibujarHasta(p);
+  });
+  for (const tipo of ['pointerup', 'pointercancel']) {
+    tablero.addEventListener(tipo, (e) => {
+      if (trazo?.id !== e.pointerId) return;
+      trazo = null;
+      ondaTerminada();
+    });
+  }
+  new ResizeObserver(pintarTablero).observe(tablero);
+
+  document.querySelectorAll('[data-ciclo]').forEach((b) => b.addEventListener('click', () => {
+    puntos = Musica.ciclo(b.dataset.ciclo, PUNTOS);
+    ondaTerminada();
+  }));
+  $('#suavizar').addEventListener('click', () => { puntos = Musica.suavizar(puntos); ondaTerminada(); });
+  // Deja una nota sonando para oír los cambios mientras se dibuja.
+  const escuchar = $('#escuchar');
+  function oirEditor(si) {
+    if (si) tocar('editor', 60, true); else soltar('editor');
+    escuchar.setAttribute('aria-pressed', si);
+    escuchar.textContent = si ? 'Callar' : 'Escuchar';
+  }
+  escuchar.addEventListener('click', () => oirEditor(!fuentes.has('editor')));
+
   alElegir('forma', (v) => {
+    if (v === 'propia') {
+      // La primera vez se parte de la onda que estaba sonando.
+      puntos ||= Musica.ciclo(sinte.ajustes.onda, PUNTOS);
+      sinte.dibujada(Musica.analizarCiclo(puntos, ARMONICOS));
+    } else oirEditor(false);
+    $('#editor-onda').hidden = v !== 'propia';
     sinte.ajustar('onda', v);
     revisarAudibles();
     $('#frase-onda').textContent = FRASES_ONDA[v];
@@ -324,6 +435,7 @@
   function pintarCon(reparto) {
     estado.reparto = reparto;
     dibujarTeclado();
+    pintarTablero();
     dibujarRaices();
   }
   function elegirTono(hex) {

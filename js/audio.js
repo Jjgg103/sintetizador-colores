@@ -37,6 +37,7 @@
   class Sinte {
     constructor() {
       this.ctx = null;
+      this.propia = null; // la onda dibujada, ya analizada
       this.voces = new Map(); // midi -> voz que está pulsada
       this.enEspera = new Map(); // notas tocadas antes de que arranque el audio
       this.ajustes = {
@@ -81,13 +82,29 @@
       this.aplicar(true);
     }
 
+    nivelDe(onda) { return onda === 'propia' ? this.propia.nivel : NIVEL_ONDA[onda]; }
+
+    formar(osc, onda) {
+      if (onda !== 'propia') { osc.type = onda; return; }
+      const { real, imag } = this.propia;
+      // Sin normalizar: el nivel ya está calculado para estos armónicos.
+      this.propia.tabla ||= this.ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+      osc.setPeriodicWave(this.propia.tabla);
+    }
+
+    // Cambia la onda dibujada; si está sonando, se oye el cambio al momento.
+    dibujada(analisis) {
+      this.propia = analisis;
+      if (this.ajustes.onda === 'propia') this.ajustar('onda', 'propia');
+    }
+
     ajustar(nombre, valor) {
       this.ajustes[nombre] = valor;
       if (!this.ctx) return;
       if (nombre === 'onda') {
         for (const voz of this.voces.values()) {
-          voz.osc.type = valor;
-          voz.nivel.gain.setTargetAtTime(NIVEL_ONDA[valor], this.ctx.currentTime, 0.01);
+          this.formar(voz.osc, valor);
+          voz.nivel.gain.setTargetAtTime(this.nivelDe(valor), this.ctx.currentTime, 0.01);
         }
       }
       this.aplicar(false);
@@ -126,9 +143,9 @@
       const osc = ctx.createOscillator();
       const nivel = ctx.createGain();
       const env = ctx.createGain();
-      osc.type = onda;
+      this.formar(osc, onda);
       osc.frequency.value = Musica.frecuencia(midi);
-      nivel.gain.value = NIVEL_ONDA[onda];
+      nivel.gain.value = this.nivelDe(onda);
       env.gain.setValueAtTime(0, t);
       env.gain.linearRampToValueAtTime(1, t + ataque);
       env.gain.setTargetAtTime(sosten, t + ataque, caida / 4);

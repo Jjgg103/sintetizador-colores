@@ -53,6 +53,10 @@ Cada tecla muestra también su nombre, para no depender solo del color.
       El botón "Notas" muestra u oculta los nombres.
       Al entrar avisa de los destellos y ofrece entrar sin movimiento
 
+- [x] **Tuya:** quinta forma de onda, que dibuja la persona. Se parte de una conocida, se puede
+      suavizar y escuchar mientras se dibuja, y queda guardada en el navegador. En Spaze sus
+      piezas son hexágonos
+
 ### Segunda etapa: modificar audio
 
 - [ ] Abrir un archivo de audio y ver su onda
@@ -94,8 +98,8 @@ la segunda etapa (modificar audio).
 
 ### Sin probar todavía
 
-- Firefox y un móvil real. En iOS no se oía nada, quizá por el modo silencio del iPhone: está
-  corregido en `js/audio.js`, pero falta confirmarlo en uno. No hay pantalla completa.
+- Firefox y Android. En un iPhone real ya se oye (confirmado el 31-12-2026); el sonido con el
+  modo silencio se resuelve en `saltarSilencio()`, en `js/audio.js`.
 
 ## Código
 

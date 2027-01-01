@@ -23,7 +23,7 @@ const ONDAS = Object.keys(FIGURAS);
 const PANTALLAS = [[1440, 844], [390, 780], [844, 340], [2560, 1380]];
 
 test('las piezas encajan: cubren casi todo y no se montan', () => {
-  const minimo = { sine: 0.84, triangle: 0.92, square: 0.92, sawtooth: 0.78 };
+  const minimo = { sine: 0.84, triangle: 0.92, square: 0.92, sawtooth: 0.78, propia: 0.92 };
   for (const [w, h] of PANTALLAS) {
     for (const onda of ONDAS) {
       const m = repartir(w, h, [0, 2, 4, 7, 9], 48, onda);
@@ -77,7 +77,7 @@ test('en modo Only, todas las piezas de Spaze se oyen', () => {
   for (const [w, h] of PANTALLAS) {
     for (const onda of ONDAS) {
       for (const brillo of [0, 0.3, 0.7, 1]) {
-        const r = Musica.rangoAudible(onda, brillo);
+        const r = Musica.rangoAudible(onda === 'propia' ? [0.2, 0.8, 0, 0.3] : onda, brillo);
         for (const pasos of escalas) {
           for (const base of [12, 36, 47, 71]) {
             for (const q of repartir(w, h, pasos, base, onda, r).piezas) {
