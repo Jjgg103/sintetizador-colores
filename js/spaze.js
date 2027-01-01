@@ -1,5 +1,6 @@
-// Spaze: la pantalla a oscuras, llena de cuadros que suenan. De cada cuadro
-// salen el nombre de la nota y figuras con la forma de la onda elegida.
+// Spaze: la pantalla a oscuras, llena de piezas que suenan, con la forma de la
+// onda elegida (en el código, "cuadros": cada una ocupa uno). De cada pieza
+// salen el nombre de la nota y figuras con esa misma forma.
 // Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic).
 (function (raiz) {
   'use strict';
@@ -36,6 +37,19 @@
     }).flat(),
   };
 
+  // El mismo contorno, agrandado y centrado para llenar un cuadro de -1 a 1.
+  // "centro" es la altura a la que queda el centro de la figura: el triángulo
+  // lo tiene más abajo que el del cuadro.
+  const PIEZAS = Object.fromEntries(Object.entries(CONTORNOS).map(([onda, puntos]) => {
+    const xs = puntos.map((p) => p[0]);
+    const ys = puntos.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const escala = 2 / Math.max(x1 - x0, y1 - y0);
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2;
+    return [onda, { puntos: puntos.map(([x, y]) => [(x - mx) * escala, (y - my) * escala]), centro: -my * escala }];
+  }));
+
   // Reparte cuadros por todo el espacio y le da una nota a cada uno: hacia la
   // derecha se sube un paso de la escala; hacia arriba, un salto pequeño.
   function repartir(ancho, alto, pasos, base) {
@@ -62,7 +76,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { FIGURAS, CONTORNOS, repartir };
+    module.exports = { FIGURAS, CONTORNOS, PIEZAS, repartir };
     return;
   }
 
@@ -138,13 +152,22 @@
       if (e.faltan > 0) encendidos.set(Symbol('final'), { ...e, suelta: true });
     }
 
+    // Deja trazada la pieza de un cuadro, lista para rellenarla.
+    function trazarPieza(q) {
+      const m = q.lado / 2;
+      pincel.beginPath();
+      for (const [vx, vy] of PIEZAS[sinte.ajustes.onda].puntos) pincel.lineTo(q.x + vx * m, q.y + vy * m);
+      pincel.closePath();
+    }
+
     function emitir(t) {
       for (const [fuente, e] of encendidos) {
         if (t < e.proximo) continue;
         if (e.faltan > 0 || (!e.suelta && !quieto)) {
           const agudo = Math.min(1, Math.max(0, (e.midi - 36) / 60));
           anillos.push({
-            x: e.cuadro.x, y: e.cuadro.y, hex: e.tinta.hex, inicio: t,
+            x: e.cuadro.x, y: e.cuadro.y + PIEZAS[sinte.ajustes.onda].centro * e.cuadro.lado / 2,
+            hex: e.tinta.hex, inicio: t,
             figura: sinte.ajustes.onda, radio: e.cuadro.lado / 2, veloz: 520 - 340 * agudo,
           });
           if (e.faltan > 0) e.faltan--;
@@ -172,13 +195,12 @@
         a.fuerza = Math.pow(1 - edad / VIDA, 1.4);
       }
 
-      // Cuadros oscuros, encendidos un momento por cada figura que los cruza.
+      // Piezas oscuras, encendidas un momento por cada figura que las cruza.
       for (const q of malla.cuadros) {
-        const x = q.x - q.lado / 2;
-        const y = q.y - q.lado / 2;
+        trazarPieza(q);
         pincel.globalAlpha = 1;
         pincel.fillStyle = '#181b19';
-        pincel.fillRect(x, y, q.lado, q.lado);
+        pincel.fill();
         if (quieto) continue;
         for (const a of anillos) {
           const dx = q.x - a.x;
@@ -188,7 +210,7 @@
           if (cerca <= 0) continue;
           pincel.globalAlpha = cerca * a.fuerza * 0.6;
           pincel.fillStyle = a.hex;
-          pincel.fillRect(x, y, q.lado, q.lado);
+          pincel.fill();
         }
       }
 
@@ -206,9 +228,9 @@
       pincel.globalAlpha = 1;
       for (const e of encendidos.values()) {
         if (e.suelta) continue;
-        const q = e.cuadro;
+        trazarPieza(e.cuadro);
         pincel.fillStyle = e.tinta.hex;
-        pincel.fillRect(q.x - q.lado / 2, q.y - q.lado / 2, q.lado, q.lado);
+        pincel.fill();
       }
 
       pincel.textAlign = 'center';
@@ -232,6 +254,7 @@
 
     /* ---------- Ratón y dedos ---------- */
 
+    // Cuenta toda la celda, no solo la pieza: así es más fácil acertar.
     function cuadroEn(e) {
       const r = lienzo.getBoundingClientRect();
       const c = Math.floor((e.clientX - r.left) / malla.w);

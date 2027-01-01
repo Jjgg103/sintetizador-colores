@@ -7,10 +7,6 @@ un color y lo que se oye siempre se ve en pantalla.
 
 También funciona sin internet: basta con abrir `index.html`. No hay que instalar nada.
 
-> **Error pendiente de corregir:** en Spaze, con la onda **triángulo**, el espacio
-> sigue lleno de **cuadros** y deberían ser **triángulos**.
-> Detalles en [Para retomar](#para-retomar).
-
 ## Cómo se toca
 
 - **Ratón o dedos:** toca las teclas de color; arrastra para pasar de una a otra.
@@ -42,15 +38,11 @@ Cada tecla muestra también su nombre, para no depender solo del color.
       Los avanzados están en "Más controles"
 - [x] Modo "Sin notas malas": solo suenan las notas de la escala elegida
 
-- [x] **Spaze:** la pantalla se oscurece y se llena de cuadros que suenan. De cada uno
-      salen el nombre de la nota y figuras según la onda: círculos ondulados (seno),
+- [x] **Spaze:** la pantalla se oscurece y se llena de piezas que suenan. De cada una
+      salen el nombre de la nota y figuras. Piezas y figuras tienen la forma de la onda: círculos ondulados (seno),
       triángulos, ruedas dentadas (sierra) y cuadrados. También se toca con el teclado
       del PC; se sale con `Esc`.
       Al entrar avisa de los destellos y ofrece figuras sin movimiento
-
-### Por corregir
-
-- [ ] **Spaze, onda triángulo: hay cuadros, no triángulos** (ver [Para retomar](#para-retomar))
 
 ### Segunda etapa: modificar audio
 
@@ -76,25 +68,8 @@ Cada tecla muestra también su nombre, para no depender solo del color.
 
 ## Para retomar
 
-**Estado (31-12-2026):** la primera versión y Spaze están publicados. Lo primero es
-corregir el error de los triángulos; después, la segunda etapa (modificar audio).
-
-### Error: en modo triángulo hay cuadros, no triángulos
-
-- **Cómo verlo:** entrar en Spaze y elegir la onda triángulo (segundo icono de arriba).
-- **Qué pasa:** las figuras que salen al tocar sí son triángulos, pero las piezas que
-  llenan la pantalla, la que se oprime y las que se encienden siguen siendo cuadros.
-- **Qué se espera:** que en modo triángulo esas piezas sean triángulos.
-- **Causa:** en `js/spaze.js`, la función `dibujar()` pinta todas las piezas con
-  `fillRect`, sin mirar la onda elegida (`sinte.ajustes.onda`). Son tres sitios: la
-  pieza oscura, su encendido al pasar una figura y la pieza oprimida.
-- **Por dónde empezar:** cambiar esos `fillRect` por una función que rellene el
-  contorno de la onda actual; `CONTORNOS.triangle` ya tiene los tres vértices. El
-  triángulo no está centrado en alto (va de -1 a 0,5), así que hay que bajarlo un poco.
-- **También hay que revisar:** `cuadroEn()` detecta el toque por celdas rectangulares.
-  Puede quedarse así (más fácil de acertar) o ajustarse al triángulo.
-- **Por decidir:** si con seno y sierra las piezas también deben cambiar de forma
-  (círculos y ruedas dentadas) o seguir siendo cuadros.
+**Estado (31-12-2026):** la primera versión y Spaze están hechos. Lo siguiente es
+la segunda etapa (modificar audio).
 
 ### Cómo trabajar en el proyecto
 
@@ -119,7 +94,7 @@ corregir el error de los triángulos; después, la segunda etapa (modificar audi
 | `js/musica.js` | Notas, escalas, colores y envolvente. Sin sonido ni pantalla |
 | `js/audio.js` | Motor de sonido con Web Audio |
 | `js/app.js` | Teclado, onda y controles |
-| `js/spaze.js` | Modo Spaze: cuadros, figuras y animación |
+| `js/spaze.js` | Modo Spaze: piezas, figuras y animación |
 | `pruebas/` | Pruebas de `musica.js` y `spaze.js`: `node --test pruebas/` |
 
 ---
