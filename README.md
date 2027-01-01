@@ -35,11 +35,13 @@ Cada tecla muestra también su nombre, para no depender solo del color.
 - [x] Teclado de colores: ratón, dedos y teclado del PC
 - [x] Onda en vivo, pintada con los colores de las notas que suenan
 - [x] Forma de onda, filtro, envolvente y eco, cada uno con una frase que lo explica.
+      El eco empieza apagado y se enciende con su interruptor.
       Los avanzados están en "Más controles"
 - [x] Modo "Sin notas malas": solo suenan las notas de la escala elegida
 
-- [x] **Spaze:** la pantalla se oscurece y se llena de piezas que suenan. De cada una
-      salen el nombre de la nota y figuras. Piezas y figuras tienen la forma de la onda: círculos ondulados (seno),
+- [x] **Spaze:** la pantalla se oscurece y se llena de piezas que suenan, encajadas
+      para dejar el menor hueco posible. De cada una salen el nombre de la nota y figuras.
+      Piezas y figuras tienen la forma de la onda: círculos ondulados (seno),
       triángulos, ruedas dentadas (sierra) y cuadrados. También se toca con el teclado
       del PC; se sale con `Esc`.
       Al entrar avisa de los destellos y ofrece figuras sin movimiento

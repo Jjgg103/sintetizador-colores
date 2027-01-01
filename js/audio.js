@@ -15,7 +15,7 @@
       this.ajustes = {
         onda: 'triangle', brillo: 0.7, resonancia: 1,
         ataque: 0.01, caida: 0.4, sosten: 0.7, salida: 0.3,
-        eco: 0.2, ecoTiempo: 0.3, ecoRepeticion: 0.35, volumen: 0.7,
+        ecoActivo: false, eco: 0.2, ecoTiempo: 0.3, ecoRepeticion: 0.35, volumen: 0.7,
       };
     }
 
@@ -76,7 +76,7 @@
       poner(this.filtro.Q, a.resonancia);
       poner(this.retardo.delayTime, a.ecoTiempo);
       poner(this.repeticion.gain, a.ecoRepeticion);
-      poner(this.nivelEco.gain, a.eco);
+      poner(this.nivelEco.gain, a.ecoActivo ? a.eco : 0);
       poner(this.salida.gain, a.volumen * a.volumen);
     }
 

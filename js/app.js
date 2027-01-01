@@ -265,6 +265,15 @@
     });
   }
 
+  // El eco empieza apagado; sus controles solo sirven si se enciende.
+  function activarEco(si) {
+    sinte.ajustar('ecoActivo', si);
+    for (const id of ['eco', 'ecoTiempo', 'ecoRepeticion']) $('#' + id).disabled = !si;
+  }
+  $('#ecoActivo').checked = sinte.ajustes.ecoActivo;
+  activarEco(sinte.ajustes.ecoActivo);
+  $('#ecoActivo').addEventListener('change', (e) => activarEco(e.target.checked));
+
   const FRASES_ONDA = {
     sine: 'Suave y redonda, como un silbido.',
     triangle: 'Dulce, como una flauta.',
@@ -276,6 +285,7 @@
 
   alElegir('forma', (v) => {
     sinte.ajustar('onda', v);
+    spaze.medir();
     $('#frase-onda').textContent = FRASES_ONDA[v];
   });
   alElegir('reparto', (v) => {

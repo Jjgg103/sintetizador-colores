@@ -1,5 +1,5 @@
 // Spaze: la pantalla a oscuras, llena de piezas que suenan, con la forma de la
-// onda elegida (en el código, "cuadros": cada una ocupa uno). De cada pieza
+// onda elegida y encajadas entre sí. De cada pieza
 // salen el nombre de la nota y figuras con esa misma forma.
 // Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic).
 (function (raiz) {
@@ -16,7 +16,7 @@
 
   // Cada figura es un radio (alrededor de 1) según el ángulo.
   const FIGURAS = {
-    sine: (a) => 1 + 0.07 * Math.sin(a * 10),
+    sine: (a) => 1 + 0.07 * Math.sin(a * 12),
     triangle: poligono(3, -Math.PI / 2),
     square: poligono(4, Math.PI / 4),
     sawtooth: (a) => 0.84 + 0.2 * (resto(a, VUELTA / DIENTES) / (VUELTA / DIENTES)),
@@ -37,46 +37,96 @@
     }).flat(),
   };
 
-  // El mismo contorno, agrandado y centrado para llenar un cuadro de -1 a 1.
-  // "centro" es la altura a la que queda el centro de la figura: el triángulo
-  // lo tiene más abajo que el del cuadro.
-  const PIEZAS = Object.fromEntries(Object.entries(CONTORNOS).map(([onda, puntos]) => {
-    const xs = puntos.map((p) => p[0]);
-    const ys = puntos.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const escala = 2 / Math.max(x1 - x0, y1 - y0);
-    const mx = (x0 + x1) / 2;
-    const my = (y0 + y1) / 2;
-    return [onda, { puntos: puntos.map(([x, y]) => [(x - mx) * escala, (y - my) * escala]), centro: -my * escala }];
-  }));
+  // Cómo se juntan las piezas para dejar el menor hueco posible, en las mismas
+  // unidades que los contornos. pasoX y pasoY separan columnas y filas; "hueco" es
+  // lo que va del centro al lado más cercano.
+  // - Cuadrados: cuadrícula.
+  // - Triángulos: uno derecho y otro invertido, encajados.
+  // - Ruedas y círculos: como un panal; los salientes de uno entran en el otro.
+  //   "orilla" es lo que se ve de ellos hacia arriba y abajo: el borde les recorta
+  //   apenas los salientes, para no dejar una franja vacía.
+  const panal = (distancia, orilla, hueco) => ({
+    pasoX: distancia, pasoY: distancia * Math.sqrt(3) / 2, orilla, hueco, panal: true,
+  });
+  const REDES = {
+    sine: panal(2, 0.9, 0.93),
+    triangle: { pasoX: Math.sqrt(3) / 2, pasoY: 1.5, hueco: 0.5 },
+    square: { pasoX: Math.SQRT2, pasoY: Math.SQRT2, hueco: Math.SQRT1_2 },
+    sawtooth: panal(1.88, 0.85, 0.84),
+  };
 
-  // Reparte cuadros por todo el espacio y le da una nota a cada uno: hacia la
-  // derecha se sube un paso de la escala; hacia arriba, un salto pequeño.
-  function repartir(ancho, alto, pasos, base) {
-    const lado = Math.max(68, Math.sqrt((ancho * alto) / 77));
-    const columnas = Math.max(1, Math.round(ancho / lado));
-    const filas = Math.max(1, Math.round(alto / lado));
-    const salto = pasos.length === 12 ? 5 : pasos.length >= 7 ? 3 : 2;
-    const nota = (grado) => pasos[grado % pasos.length] + 12 * Math.floor(grado / pasos.length);
-    const mayor = nota(columnas - 1 + (filas - 1) * salto);
-    while (base + mayor > 103 && base > 24) base -= 12;
-    const w = ancho / columnas;
-    const h = alto / filas;
-    const t = Math.min(w, h) * 0.72;
-    const cuadros = [];
-    for (let f = 0; f < filas; f++) {
-      for (let c = 0; c < columnas; c++) {
-        cuadros.push({
-          x: (c + 0.5) * w, y: alto - (f + 0.5) * h, lado: t,
-          midi: base + nota(c + f * salto),
-        });
+  // Elige cuántas columnas y filas caben con piezas de buen tamaño, estirándolas
+  // lo menos posible para llegar justo a los bordes.
+  function medidas(ancho, alto, red) {
+    const area = Math.max(68 * 68, (ancho * alto) / 77);
+    const ideal = Math.sqrt(area / (red.pasoX * red.pasoY));
+    const extraX = red.pasoX === red.pasoY || red.panal ? 0 : -red.pasoX; // medios triángulos a los lados
+    const extraY = red.panal ? 2 * red.orilla - red.pasoY : 0;
+    const c0 = Math.round((ancho / ideal - extraX) / red.pasoX);
+    const f0 = Math.round((alto / ideal - extraY) / red.pasoY);
+    let mejor = null;
+    for (let columnas = Math.max(2, c0 - 2); columnas <= Math.max(2, c0 + 2); columnas++) {
+      for (let filas = Math.max(1, f0 - 2); filas <= Math.max(1, f0 + 2); filas++) {
+        const ex = ancho / (columnas * red.pasoX + extraX);
+        const ey = alto / (filas * red.pasoY + extraY);
+        const costo = 3 * Math.abs(Math.log(ex / ey)) + Math.abs(Math.log((ex * ey) / (ideal * ideal)));
+        if (!mejor || costo < mejor.costo) mejor = { columnas, filas, ex, ey, costo };
       }
     }
-    return { cuadros, columnas, filas, w, h };
+    return mejor;
   }
 
+  // Llena el espacio de piezas y le da una nota a cada una: hacia la derecha se
+  // sube un paso de la escala; hacia arriba, un salto pequeño.
+  // De cada pieza: x, y es su centro; rx, ry, su tamaño; sentido -1, si va invertida.
+  function repartir(ancho, alto, pasos, base, onda) {
+    const red = REDES[onda];
+    const { columnas, filas, ex, ey } = medidas(ancho, alto, red);
+    const salto = pasos.length === 12 ? 5 : pasos.length >= 7 ? 3 : 2;
+    const nota = (grado) => pasos[grado % pasos.length] + 12 * Math.floor(grado / pasos.length);
+    const w = red.pasoX * ex;
+    const h = red.pasoY * ey;
+    const lado = Math.sqrt(w * h) * 0.72; // para el texto y los brillos
+    const separar = (e) => e - 1 / red.hueco; // un píxel por lado, para distinguirlas
+    const piezas = [];
+    for (let f = 0; f < filas; f++) {
+      // En el panal, una fila sí y otra no empieza y acaba con media pieza.
+      const corrida = red.panal && f % 2 === 1;
+      for (let c = 0; c < columnas + (corrida ? 1 : 0); c++) {
+        let x = (c + 0.5) * w;
+        let y = alto - (f + 0.5) * h;
+        let sentido = 1;
+        if (red.panal) {
+          if (corrida) x = c * w;
+          y = alto - red.orilla * ey - f * h;
+        } else if (onda === 'triangle') {
+          sentido = (c + f) % 2 ? -1 : 1;
+          x = c * w;
+          y += sentido * 0.25 * ey;
+        }
+        piezas.push({ x, y, rx: separar(ex), ry: separar(ey), sentido, lado, grado: c + f * salto });
+      }
+    }
+    const mayor = nota(Math.max(...piezas.map((q) => q.grado)));
+    while (base + mayor > 103 && base > 24) base -= 12;
+    for (const q of piezas) q.midi = base + nota(q.grado);
+    return { piezas, onda };
+  }
+
+  // 0 en el centro de la pieza, 1 en su borde y más de 1 fuera.
+  function lejania(q, onda, x, y) {
+    const dx = (x - q.x) / q.rx;
+    const dy = ((y - q.y) / q.ry) * q.sentido;
+    return Math.hypot(dx, dy) / FIGURAS[onda](Math.atan2(dy, dx));
+  }
+
+  // La pieza que hay en un punto; en un hueco, la más cercana.
+  const piezaEn = (malla, x, y) => malla.piezas
+    .map((q) => [lejania(q, malla.onda, x, y), q])
+    .reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { FIGURAS, CONTORNOS, PIEZAS, repartir };
+    module.exports = { FIGURAS, CONTORNOS, repartir, lejania, piezaEn };
     return;
   }
 
@@ -120,7 +170,24 @@
       pincel.setTransform(escala, 0, 0, escala, 0, 0);
       const pasos = estado.guia ? Musica.ESCALAS[estado.escala].pasos : [...Array(12).keys()];
       const base = estado.octava * 12 + (estado.guia ? estado.raiz : 0);
-      malla = repartir(ancho, alto, pasos, base);
+      malla = repartir(ancho, alto, pasos, base, sinte.ajustes.onda);
+      // Las notas que siguen sonando pasan a su pieza nueva.
+      for (const [fuente, q] of elegido) {
+        const nueva = buscar(q.midi, q.x, q.y);
+        if (nueva) elegido.set(fuente, nueva); else elegido.delete(fuente);
+      }
+      for (const [fuente, e] of encendidos) {
+        const nueva = buscar(e.midi, e.cuadro.x, e.cuadro.y);
+        if (nueva) e.cuadro = nueva; else encendidos.delete(fuente);
+      }
+    }
+
+    // La pieza de una nota más cercana a un punto. Si no está en esa octava, otra.
+    function buscar(midi, x, y) {
+      const lejos = (q) => Math.hypot(q.x - x, q.y - y)
+        + (q.midi === midi ? 0 : 1e4 + Math.abs(q.midi - midi) * 100);
+      return malla.piezas.filter((q) => Musica.clase(q.midi) === Musica.clase(midi))
+        .reduce((a, b) => (a && lejos(a) <= lejos(b) ? a : b), null);
     }
 
     // La llama la aplicación cada vez que una nota empieza, venga de donde venga.
@@ -128,19 +195,17 @@
       if (!abierto) return;
       let cuadro = elegido.get(fuente);
       if (!cuadro) {
-        // Tecla del PC: se busca su cuadro, el más cercano al centro.
-        const cx = lienzo.clientWidth / 2;
-        const cy = lienzo.clientHeight / 2;
-        const lejos = (q) => Math.hypot(q.x - cx, q.y - cy)
-          + (q.midi === midi ? 0 : 1e4 + Math.abs(q.midi - midi) * 100);
-        const iguales = malla.cuadros.filter((q) => Musica.clase(q.midi) === Musica.clase(midi));
-        if (!iguales.length) return;
-        cuadro = iguales.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+        // Tecla del PC: se busca su pieza, la más cercana al centro.
+        cuadro = buscar(midi, lienzo.clientWidth / 2, lienzo.clientHeight / 2);
+        if (!cuadro) return;
       }
       const t = ahora();
       const color = tinta(midi);
       encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: quieto ? 1 : 3, suelta: false });
-      nombres.push({ x: cuadro.x, y: cuadro.y, lado: cuadro.lado, texto: Musica.nombre(midi), hex: color.hex, inicio: t });
+      // En las medias piezas de los lados, el nombre se mete hacia dentro.
+      const margen = cuadro.lado * 0.7;
+      const x = Math.min(lienzo.clientWidth - margen, Math.max(margen, cuadro.x));
+      nombres.push({ x, y: cuadro.y, lado: cuadro.lado, salto: cuadro.ry + cuadro.lado * 0.3, texto: Musica.nombre(midi), hex: color.hex, inicio: t });
       ayuda.classList.add('vista');
     }
 
@@ -152,11 +217,10 @@
       if (e.faltan > 0) encendidos.set(Symbol('final'), { ...e, suelta: true });
     }
 
-    // Deja trazada la pieza de un cuadro, lista para rellenarla.
+    // Deja trazada una pieza, lista para rellenarla.
     function trazarPieza(q) {
-      const m = q.lado / 2;
       pincel.beginPath();
-      for (const [vx, vy] of PIEZAS[sinte.ajustes.onda].puntos) pincel.lineTo(q.x + vx * m, q.y + vy * m);
+      for (const [vx, vy] of CONTORNOS[malla.onda]) pincel.lineTo(q.x + vx * q.rx, q.y + vy * q.ry * q.sentido);
       pincel.closePath();
     }
 
@@ -166,9 +230,9 @@
         if (e.faltan > 0 || (!e.suelta && !quieto)) {
           const agudo = Math.min(1, Math.max(0, (e.midi - 36) / 60));
           anillos.push({
-            x: e.cuadro.x, y: e.cuadro.y + PIEZAS[sinte.ajustes.onda].centro * e.cuadro.lado / 2,
+            x: e.cuadro.x, y: e.cuadro.y, sentido: e.cuadro.sentido,
             hex: e.tinta.hex, inicio: t,
-            figura: sinte.ajustes.onda, radio: e.cuadro.lado / 2, veloz: 520 - 340 * agudo,
+            figura: malla.onda, radio: (e.cuadro.rx + e.cuadro.ry) / 2, veloz: 520 - 340 * agudo,
           });
           if (e.faltan > 0) e.faltan--;
           e.proximo = t + CADA;
@@ -196,7 +260,7 @@
       }
 
       // Piezas oscuras, encendidas un momento por cada figura que las cruza.
-      for (const q of malla.cuadros) {
+      for (const q of malla.piezas) {
         trazarPieza(q);
         pincel.globalAlpha = 1;
         pincel.fillStyle = '#181b19';
@@ -204,7 +268,7 @@
         if (quieto) continue;
         for (const a of anillos) {
           const dx = q.x - a.x;
-          const dy = q.y - a.y;
+          const dy = (q.y - a.y) * a.sentido;
           const d = Math.hypot(dx, dy) / FIGURAS[a.figura](Math.atan2(dy, dx));
           const cerca = 1 - Math.abs(d - a.r) / (q.lado * 0.8);
           if (cerca <= 0) continue;
@@ -220,7 +284,7 @@
         pincel.strokeStyle = a.hex;
         pincel.lineWidth = 2 + 4 * a.fuerza;
         pincel.beginPath();
-        for (const [vx, vy] of CONTORNOS[a.figura]) pincel.lineTo(a.x + vx * a.r, a.y + vy * a.r);
+        for (const [vx, vy] of CONTORNOS[a.figura]) pincel.lineTo(a.x + vx * a.r, a.y + vy * a.r * a.sentido);
         pincel.closePath();
         pincel.stroke();
       }
@@ -238,29 +302,28 @@
       const letra = getComputedStyle(caja).fontFamily;
       for (const n of nombres) {
         const p = (t - n.inicio) / 1.8;
-        const sube = quieto ? 0.95 : 0.95 * Math.min(1, p * 5) + p * 0.9;
+        const sube = quieto ? n.salto : n.salto * Math.min(1, p * 5) + p * 0.9 * n.lado;
         // Cerca del borde de arriba, el nombre sale hacia abajo.
-        const sentido = n.y < n.lado * 2.2 ? 1 : -1;
+        const sentido = n.y < n.salto + n.lado * 1.2 ? 1 : -1;
         pincel.globalAlpha = Math.min(1, (1 - p) * 2);
         pincel.font = `700 ${Math.round(n.lado * 0.46)}px ${letra}`;
         pincel.lineWidth = 6;
         pincel.lineJoin = 'round';
         pincel.strokeStyle = '#060706';
-        pincel.strokeText(n.texto, n.x, n.y + sentido * sube * n.lado);
+        pincel.strokeText(n.texto, n.x, n.y + sentido * sube);
         pincel.fillStyle = n.hex;
-        pincel.fillText(n.texto, n.x, n.y + sentido * sube * n.lado);
+        pincel.fillText(n.texto, n.x, n.y + sentido * sube);
       }
     }
 
     /* ---------- Ratón y dedos ---------- */
 
-    // Cuenta toda la celda, no solo la pieza: así es más fácil acertar.
     function cuadroEn(e) {
       const r = lienzo.getBoundingClientRect();
-      const c = Math.floor((e.clientX - r.left) / malla.w);
-      const f = Math.floor((r.bottom - e.clientY) / malla.h);
-      if (c < 0 || f < 0 || c >= malla.columnas || f >= malla.filas) return null;
-      return malla.cuadros[f * malla.columnas + c];
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (x < 0 || y < 0 || x >= r.width || y >= r.height) return null;
+      return piezaEn(malla, x, y);
     }
     function mover(e) {
       const fuente = 's' + e.pointerId;

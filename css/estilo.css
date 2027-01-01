@@ -123,6 +123,8 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outlin
 .formas label span { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; background: var(--claro); border: 1px solid var(--linea); border-radius: 5px; font-size: .84rem; }
 .formas svg { width: 40px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; overflow: visible; }
 .control { display: grid; grid-template-columns: 1fr auto; align-content: start; }
+.control .interruptor { min-height: 0; }
+.control input:disabled { opacity: .4; cursor: default; }
 .control input, .control p { grid-column: 1 / -1; }
 details { grid-column: 1 / -1; border-top: 1px solid var(--linea); padding-top: 14px; }
 summary { cursor: pointer; font-weight: 700; width: fit-content; padding: 4px 0; }
