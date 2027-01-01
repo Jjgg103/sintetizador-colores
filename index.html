@@ -8,7 +8,7 @@
 <meta name="author" content="Juan José García Gil">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d4323a' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23e9b91f' d='M6 2h4v12H6z'/%3E%3Cpath fill='%23209fc4' d='M11 2h4v12h-4z'/%3E%3C/svg%3E">
 <!-- Al cambiar un archivo de css/ o js/, sube el número de ?v= en todos: evita mezclar versiones guardadas en caché. -->
-<link rel="stylesheet" href="css/estilo.css?v=9">
+<link rel="stylesheet" href="css/estilo.css?v=13">
 </head>
 <body>
 <header>
@@ -42,6 +42,8 @@
     </div>
     <label class="interruptor"><input type="checkbox" id="guia" role="switch"><span>Sin notas malas</span></label>
     <label class="interruptor" title="Solo las notas que se oyen bien, también en altavoces pequeños"><input type="checkbox" id="only" role="switch" autocomplete="off" aria-describedby="frase-only"><span>Only</span></label>
+    <label class="interruptor" id="ver-completo" title="Diez octavas a la vez, de Do 0 a Si 9"><input type="checkbox" id="completo" role="switch" autocomplete="off"><span>Teclado completo</span></label>
+    <button type="button" id="abrir-reconocer" aria-expanded="false" aria-controls="reconocer" title="Escucha un sonido y escribe su partitura">Reconocimiento</button>
     <button type="button" id="abrir-spaze" title="A oscuras y a pantalla completa">Spaze</button>
   </div>
 
@@ -71,6 +73,58 @@
     </fieldset>
     <p><span id="frase-escala">Cinco notas que combinan siempre. La mejor para empezar.</span> Las teclas grises no suenan.</p>
   </div>
+
+  <section id="reconocer" aria-label="Reconocimiento" hidden>
+    <div class="editor-barra">
+      <h2>Reconocimiento</h2>
+      <p>Escucha un sonido, lo separa en frecuencias y te dice qué es. Luego el teclado lo vuelve a tocar, voces incluidas. Se analiza en este equipo y no se envía; se borra al escuchar otra cosa o cerrar la página.</p>
+    </div>
+    <div class="editor-barra">
+      <fieldset class="opciones">
+        <legend>Escuchar</legend>
+        <label><input type="radio" name="fuente" value="micro" autocomplete="off" checked><span>Micrófono</span></label>
+        <label><input type="radio" name="fuente" value="sinte" autocomplete="off"><span>Este sintetizador</span></label>
+      </fieldset>
+      <fieldset class="opciones">
+        <legend>Escribir</legend>
+        <label title="De una canción, la voz principal: sin batería, bajo ni acordes"><input type="radio" name="escribir" value="melodia" autocomplete="off" checked><span>Solo la melodía</span></label>
+        <label title="Acordes incluidos. Para un instrumento solo, sin nada de fondo"><input type="radio" name="escribir" value="todo" autocomplete="off"><span>Todas las notas</span></label>
+      </fieldset>
+      <button type="button" id="escuchar-micro" aria-pressed="false">Escuchar</button>
+      <p id="resumen" aria-live="polite"></p>
+    </div>
+    <div id="vivo" class="parado">
+      <canvas id="frecuencias" role="img" aria-label="Frecuencias que se oyen, de grave a agudo, con el color de cada nota"></canvas>
+      <div class="suena">
+        <strong id="que-suena">Sin escuchar</strong>
+        <div id="notas-suena"></div>
+        <p id="frase-suena">Cada barra es una nota, de grave a agudo.</p>
+        <p id="onda-suena"></p>
+      </div>
+    </div>
+    <div class="editor-barra" id="zona-tocar" hidden>
+      <button type="button" id="tocar-todo">Tocar lo que se oyó</button>
+      <p>Voces, instrumentos y ritmo, con tres tonos puros en cada tecla y ruido para platillos y consonantes.</p>
+    </div>
+    <div id="zona-partitura" hidden>
+      <div id="hoja" tabindex="0" role="group" aria-label="Partitura"></div>
+      <div class="editor-barra">
+        <button type="button" id="tocar-partitura">Tocar solo la partitura</button>
+        <svg id="onda-oida" viewBox="0 0 80 30" role="img" aria-label="Onda reconstruida"><path/></svg>
+        <button type="button" id="usar-onda" title="Cambia la onda Tuya por la que se ha reconstruido">Usar esta onda en el teclado</button>
+        <label for="pulso">Pulso</label>
+        <input type="range" id="pulso" min="40" max="220" step="1" autocomplete="off">
+        <output for="pulso"></output>
+        <button type="button" id="pulso-solo" title="Volver al pulso que encuentra el motor">Automático</button>
+        <fieldset class="opciones">
+          <legend>Compás</legend>
+          <label><input type="radio" name="compas" value="8" autocomplete="off"><span>2/4</span></label>
+          <label><input type="radio" name="compas" value="12" autocomplete="off"><span>3/4</span></label>
+          <label><input type="radio" name="compas" value="16" autocomplete="off" checked><span>4/4</span></label>
+        </fieldset>
+      </div>
+    </div>
+  </section>
 
   <div id="teclado" role="group" aria-label="Teclado de colores"></div>
 
@@ -191,9 +245,12 @@
   <canvas id="espacio" hidden tabindex="-1" role="img" aria-label="Espacio de figuras que suenan. También se toca con las letras del teclado."></canvas>
 </div>
 
-<script src="js/musica.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/spaze.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/musica.js?v=13"></script>
+<script src="js/audio.js?v=13"></script>
+<script src="js/spaze.js?v=13"></script>
+<script src="js/partitura.js?v=13"></script>
+<script src="js/motor.js?v=13"></script>
+<script src="js/reconocer.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

@@ -1,2 +1,5 @@
 # Partituras y canciones de ensayo: solo en este equipo.
 Sounds/
+# Lo que genera Rust al compilar.
+motor/target/
+__pycache__/

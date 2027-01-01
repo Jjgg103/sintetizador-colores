@@ -79,7 +79,10 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outlin
 #raices span { display: grid; place-content: center; min-width: 44px; height: 38px; background: var(--color); color: var(--texto); border-radius: 4px; font-size: .9rem; font-weight: 600; }
 #raices input:checked + span { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 5px var(--tinta); }
 
-#abrir-spaze { margin-left: auto; padding: 8px 22px; background: var(--negro); color: #fff; border: 0; border-radius: 5px; font-weight: 700; cursor: pointer; }
+#abrir-reconocer { margin-left: auto; padding: 7px 16px; background: var(--claro); border: 1px solid var(--linea); border-radius: 5px; font-weight: 700; cursor: pointer; }
+#abrir-reconocer:hover { border-color: var(--tinta); }
+#abrir-reconocer[aria-expanded=true] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+#abrir-spaze { padding: 8px 22px; background: var(--negro); color: #fff; border: 0; border-radius: 5px; font-weight: 700; cursor: pointer; }
 #abrir-spaze:hover { background: #3a3f3c; }
 
 /* Spaze */
@@ -106,6 +109,43 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outlin
 #espacio { flex: 1; min-height: 0; width: 100%; outline: none; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* Reconocimiento */
+#reconocer { padding-bottom: 18px; }
+#reconocer h2 { margin: 0; font-size: 1.1rem; }
+#reconocer .editor-barra { gap: 10px 14px; }
+#reconocer .editor-barra + .editor-barra { margin-top: 10px; }
+#reconocer .editor-barra > p { color: var(--suave); }
+#reconocer #resumen { color: var(--tinta); flex: 1 1 16rem; }
+#reconocer input:disabled + span { opacity: .55; cursor: default; }
+#reconocer button:disabled { opacity: .45; cursor: default; }
+#escuchar-micro { min-width: 6.4em; font-weight: 700; }
+#vivo { display: grid; grid-template-columns: 1fr minmax(230px, 30%); margin: 12px 0; background: var(--negro); color: #e9ebe8; border-radius: 6px; overflow: hidden; }
+#frecuencias { display: block; width: 100%; height: clamp(150px, 22vh, 220px); }
+#vivo.parado #frecuencias { opacity: .45; }
+.suena { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.suena strong { font-size: 1.5rem; line-height: 1.15; }
+.suena p { font-size: .9rem; color: #b4b9b5; }
+#notas-suena { display: flex; flex-wrap: wrap; gap: 6px; min-height: 1.9rem; }
+#notas-suena span { font-weight: 700; padding: 2px 10px; border-radius: 4px; }
+#hoja { max-height: 62vh; overflow: auto; margin-bottom: 12px; padding: 10px 12px; background: #fff; color: #161817; border: 1px solid var(--linea); border-radius: 6px; }
+#hoja svg { display: block; fill: currentColor; }
+#hoja .linea { stroke: #8d928f; stroke-width: 1; }
+#hoja .barra-compas { stroke: currentColor; stroke-width: 1.2; }
+#hoja .final { stroke-width: 3.5; }
+#hoja .plica { stroke: currentColor; stroke-width: 1.5; fill: none; }
+#hoja .union { stroke: currentColor; stroke-width: 4.5; }
+#hoja .signo { stroke: currentColor; stroke-width: 1.5; fill: none; }
+#hoja .liga { stroke: currentColor; stroke-width: 1.5; fill: none; }
+#hoja .llena { fill: var(--nota); stroke: #161817; stroke-width: .8; }
+#hoja .hueca { fill: #fff; stroke: var(--nota); stroke-width: 2.8; }
+#hoja .nombre { font-size: 11px; text-anchor: middle; fill: var(--suave); }
+#hoja .compas { font: 700 25px Georgia, "Times New Roman", serif; }
+#reconocer #tocar-todo { padding: 9px 20px; background: var(--tinta); border-color: var(--tinta); color: #fff; font-weight: 700; }
+#zona-tocar { margin-bottom: 12px; }
+#onda-oida { width: 80px; height: 30px; background: var(--negro); border-radius: 4px; fill: none; stroke: #e9ebe8; stroke-width: 1.8; }
+#pulso { width: 150px; }
+#reconocer output { min-width: 7em; }
+
 /* Teclado */
 #teclado {
   --ancho: calc(100% / var(--blancas));
@@ -128,6 +168,10 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outlin
 .todo .tecla .nota { font-size: .8rem; }
 .todo .tecla.sostenido .nota { font-size: .6rem; }
 .todo .tecla kbd { font-size: .72rem; }
+.completo .tecla { width: calc(var(--ancho) - 1px); margin-left: .5px; padding-bottom: 6px; border-radius: 0 0 3px 3px; }
+.completo .tecla.sostenido { width: calc(var(--ancho) * .64); margin-left: calc(var(--ancho) * -.32); box-shadow: 0 0 0 1px var(--negro); }
+.hablando kbd { visibility: hidden; }
+.hablando .tecla { pointer-events: none; transition: none; }
 .tecla.suena { transform: translateY(6px); box-shadow: inset 0 0 0 5px #fff; }
 .tecla.sostenido.suena { box-shadow: inset 0 0 0 4px #fff, 0 0 0 3px var(--negro); }
 .tecla:focus-visible { outline: 3px solid #fff; outline-offset: -7px; z-index: 2; }
@@ -176,10 +220,12 @@ footer a { color: var(--tinta); }
   .opciones label span { white-space: nowrap; }
   .barra .opciones, .tonos { flex-wrap: wrap; row-gap: 6px; }
   .barra .opciones legend, .tonos legend { width: 100%; }
-  .tecla kbd { display: none; }
+  .tecla kbd, #ver-completo, .completo .nota { display: none; }
   .tecla .nota { font-size: 1rem; }
   .tecla.sostenido .nota { font-size: .74rem; }
   .controles { gap: 22px 20px; }
+  #vivo { grid-template-columns: 1fr; }
+  #frecuencias { height: 130px; }
   .mandos { gap: 6px; padding-inline: 8px; }
   .mandos label span { width: 42px; }
   .octava { gap: 8px; }

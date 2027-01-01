@@ -13,8 +13,9 @@
   const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let mudo = null;
+  let microfono = false; // mientras se usa, iOS necesita otro modo de sonido
   function saltarSilencio() {
-    if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; }
+    if (navigator.audioSession) { navigator.audioSession.type = microfono ? 'play-and-record' : 'playback'; return; }
     if (!esIOS) return;
     if (!mudo) {
       const n = 8000; // un segundo de silencio, en WAV de 8 bits
@@ -38,6 +39,7 @@
     constructor() {
       this.ctx = null;
       this.propia = null; // la onda dibujada, ya analizada
+      this.oida = null; // la que reconstruye el reconocimiento
       this.voces = new Map(); // midi -> voz que está pulsada
       this.enEspera = new Map(); // notas tocadas antes de que arranque el audio
       this.ajustes = {
@@ -61,6 +63,11 @@
       }).catch(() => {});
     }
 
+    conMicro(si) {
+      microfono = si;
+      saltarSilencio();
+    }
+
     crear() {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.ctx = ctx;
@@ -82,14 +89,16 @@
       this.aplicar(true);
     }
 
-    nivelDe(onda) { return onda === 'propia' ? this.propia.nivel : NIVEL_ONDA[onda]; }
+    // "propia" y "oida" son ondas hechas a medida; las demás las trae Web Audio.
+    nivelDe(onda) { return NIVEL_ONDA[onda] ?? this[onda].nivel; }
 
     formar(osc, onda) {
-      if (onda !== 'propia') { osc.type = onda; return; }
-      const { real, imag } = this.propia;
+      if (onda in NIVEL_ONDA) { osc.type = onda; return; }
+      const medida = this[onda];
+      const { real, imag } = medida;
       // Sin normalizar: el nivel ya está calculado para estos armónicos.
-      this.propia.tabla ||= this.ctx.createPeriodicWave(real, imag, { disableNormalization: true });
-      osc.setPeriodicWave(this.propia.tabla);
+      medida.tabla ||= this.ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+      osc.setPeriodicWave(medida.tabla);
     }
 
     // Cambia la onda dibujada; si está sonando, se oye el cambio al momento.
@@ -103,6 +112,7 @@
       if (!this.ctx) return;
       if (nombre === 'onda') {
         for (const voz of this.voces.values()) {
+          if (voz.prestada) continue;
           this.formar(voz.osc, valor);
           voz.nivel.gain.setTargetAtTime(this.nivelDe(valor), this.ctx.currentTime, 0.01);
         }
@@ -124,10 +134,11 @@
       poner(this.salida.gain, a.volumen * a.volumen);
     }
 
-    pulsar(midi) {
+    // "prestada": otra onda solo para esta nota.
+    pulsar(midi, prestada) {
       this.despertar();
       if (this.ctx.state !== 'running') this.enEspera.set(midi, false);
-      else this.sonar(midi);
+      else this.sonar(midi, prestada);
     }
 
     soltar(midi) {
@@ -135,11 +146,12 @@
       else this.callar(midi);
     }
 
-    sonar(midi) {
+    sonar(midi, prestada) {
       this.callar(midi);
       const ctx = this.ctx;
       const t = ctx.currentTime;
-      const { onda, ataque, caida, sosten } = this.ajustes;
+      const { ataque, caida, sosten } = this.ajustes;
+      const onda = prestada || this.ajustes.onda;
       const osc = ctx.createOscillator();
       const nivel = ctx.createGain();
       const env = ctx.createGain();
@@ -152,7 +164,7 @@
       osc.connect(nivel).connect(env).connect(this.filtro);
       osc.start(t);
       osc.onended = () => env.disconnect();
-      this.voces.set(midi, { osc, nivel, env, inicio: t, forma: { ataque, caida, sosten } });
+      this.voces.set(midi, { osc, nivel, env, prestada, inicio: t, forma: { ataque, caida, sosten } });
     }
 
     callar(midi) {

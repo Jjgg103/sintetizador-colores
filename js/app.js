@@ -8,8 +8,9 @@
   const teclado = $('#teclado');
   const pantallaChica = matchMedia('(max-width: 700px)');
 
-  const estado = { reparto: 'cromatico', tono: '#2f6fe4', octava: 3, guia: false, only: false, todo: false, raiz: 0, escala: 'pentatonica' };
+  const estado = { reparto: 'cromatico', tono: '#2f6fe4', octava: 3, guia: false, only: false, todo: false, completo: false, raiz: 0, escala: 'pentatonica' };
   const fuentes = new Map(); // qué dedo, ratón o tecla sostiene cada nota
+  let hablando = false; // el teclado vuelve a tocar lo que oyó el reconocimiento
   let letras = null; // letras reales del teclado, si el navegador las dice
 
   /* ---------- Notas ---------- */
@@ -24,13 +25,13 @@
   const boton = (midi) => teclado.querySelector(`[data-midi="${midi}"]`);
 
   // "ensayo": la toca la canción de ensayo, que suena entera aunque haya notas apagadas.
-  function tocar(fuente, midi, ensayo = false) {
+  function tocar(fuente, midi, ensayo = false, onda = undefined) {
     if (fuentes.get(fuente) === midi) return;
     soltar(fuente);
     if (!ensayo && !permitida(midi)) return;
     const yaSonaba = sostenida(midi);
     fuentes.set(fuente, midi);
-    if (!yaSonaba) sinte.pulsar(midi);
+    if (!yaSonaba) sinte.pulsar(midi, onda);
     boton(midi)?.classList.add('suena');
     spaze.encender(fuente, midi);
     actualizarSonando();
@@ -54,6 +55,7 @@
   };
 
   const spaze = crearSpaze({ estado, sinte, tocar, soltar, soltarTodo, rango });
+  const reconocer = crearReconocer({ estado, sinte, tocar, soltar, usarOnda, hablar });
 
   /* ---------- Teclado en pantalla ---------- */
 
@@ -66,8 +68,8 @@
 
   // Octavas a las que se puede ir; en modo Only, las que tienen algo que se oiga.
   function topes(r) {
-    const limitar = (o) => Math.min(5, Math.max(1, o));
-    return r ? [limitar(Musica.octava(r.min)), limitar(Musica.octava(r.max))] : [1, 5];
+    const limitar = (o) => Math.min(7, Math.max(0, o));
+    return r ? [limitar(Musica.octava(r.min)), limitar(Musica.octava(r.max))] : [0, 7];
   }
 
   function dibujarTeclado() {
@@ -75,9 +77,12 @@
     const [menor, mayor] = topes(r);
     estado.octava = Math.min(mayor, Math.max(menor, estado.octava));
     const todo = estado.todo && !pantallaChica.matches; // cinco octavas y media, para el ensayo
-    const base = todo ? 24 : primera();
-    const total = todo ? 66 : cuantas();
-    teclado.classList.toggle('todo', todo);
+    const completo = estado.completo || hablando; // de Do 0 a Si 9
+    const base = completo ? 12 : todo ? 24 : primera();
+    const total = completo ? 120 : todo ? 66 : cuantas();
+    teclado.classList.toggle('todo', todo || completo);
+    teclado.classList.toggle('completo', completo);
+    teclado.classList.toggle('hablando', hablando);
     const blancas = Array.from({ length: total }, (_, i) => base + i).filter((m) => !Musica.esSostenido(m)).length;
     teclado.style.setProperty('--blancas', blancas);
     teclado.replaceChildren();
@@ -104,13 +109,33 @@
       pc.textContent = midi >= primera() && midi < primera() + cuantas() ? letraDe(Musica.TECLAS_PC[midi - primera()]) : '';
       const nota = document.createElement('span');
       nota.className = 'nota';
-      nota.textContent = Musica.nombre(midi);
+      // En el completo no caben los nombres: solo se marca cada Do.
+      nota.textContent = !completo ? Musica.nombre(midi) : Musica.clase(midi) ? '' : Musica.octava(midi);
       b.append(pc, nota);
       teclado.append(b);
     }
     $('#rango').textContent = `Do ${estado.octava} a Do ${estado.octava + (cuantas() - 1) / 12}`;
     $('#bajar').disabled = estado.octava <= menor;
     $('#subir').disabled = estado.octava >= mayor;
+  }
+
+  // El teclado que habla: cada tecla brilla según lo fuerte que suena. Con null, acaba.
+  // El brillo sube y baja poco a poco, para que no haya destellos.
+  let brillos = null;
+  function hablar(fuerzas, primeraTecla) {
+    if (!fuerzas !== !hablando) {
+      hablando = !!fuerzas;
+      brillos = null;
+      dibujarTeclado();
+    }
+    if (!fuerzas) return;
+    brillos ||= new Float32Array(teclado.children.length);
+    for (let i = 0; i < brillos.length; i++) {
+      const v = fuerzas[i + 12 - primeraTecla] || 0;
+      const meta = v > 0 ? Math.min(1, Math.max(0, (20 * Math.log10(v) + 50) / 38)) : 0;
+      brillos[i] += (meta - brillos[i]) * (meta > brillos[i] ? 0.25 : 0.08);
+      teclado.children[i].style.opacity = (0.16 + 0.84 * brillos[i]).toFixed(2);
+    }
   }
 
   // Al cambiar la onda, el filtro o el modo Only cambia qué notas se oyen.
@@ -403,6 +428,13 @@
   }
   new ResizeObserver(pintarTablero).observe(tablero);
 
+  // La onda que reconstruye el reconocimiento pasa a ser "Tuya".
+  function usarOnda(ciclo) {
+    puntos = ciclo;
+    document.querySelector('input[name="forma"][value="propia"]').click();
+    ondaTerminada();
+  }
+
   document.querySelectorAll('[data-ciclo]').forEach((b) => b.addEventListener('click', () => {
     puntos = Musica.ciclo(b.dataset.ciclo, PUNTOS);
     ondaTerminada();
@@ -437,6 +469,7 @@
     dibujarTeclado();
     pintarTablero();
     dibujarRaices();
+    reconocer.repintar();
   }
   function elegirTono(hex) {
     estado.tono = hex;
@@ -489,6 +522,7 @@
   }
   $('#only').addEventListener('change', (e) => activarOnly(e.target.checked));
   $('#only-spaze').addEventListener('click', () => activarOnly(!estado.only));
+  $('#completo').addEventListener('change', (e) => { soltarTodo(); estado.completo = e.target.checked; dibujarTeclado(); });
   $('#bajar').addEventListener('click', () => moverOctava(-1));
   $('#subir').addEventListener('click', () => moverOctava(1));
   pantallaChica.addEventListener('change', () => { soltarTodo(); dibujarTeclado(); });
