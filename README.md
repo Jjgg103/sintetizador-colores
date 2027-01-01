@@ -20,11 +20,13 @@ ciertas combinaciones de tres o más teclas a la vez; es un límite del teclado.
 ## Los colores
 
 Cada una de las 12 notas conserva su color en todas las octavas: más oscuro en las
-graves, más claro en las agudas. Hay dos repartos y se puede alternar entre ellos:
+graves, más claro en las agudas. Hay tres repartos y se puede alternar entre ellos:
 
 - **En orden (cromático):** Do rojo, Re naranja, Mi amarillo... Fácil de memorizar.
 - **Por quintas:** las notas a distancia de quinta tienen colores vecinos, lo que
   ayuda a ver la armonía.
+- **Un color:** todas las notas son tonos del color elegido (Azul, Pinky&Cerebro, Verde...
+  o cualquier otro), de Do, el más oscuro, a Si, el más claro.
 
 Cada tecla muestra también su nombre, para no depender solo del color.
 
@@ -43,11 +45,13 @@ Cada tecla muestra también su nombre, para no depender solo del color.
       del altavoz real; se ajusta con `MARGEN` en `js/musica.js`
 
 - [x] **Spaze:** la pantalla se oscurece y se llena de piezas que suenan, encajadas
-      para dejar el menor hueco posible. De cada una salen el nombre de la nota y figuras.
-      Piezas y figuras tienen la forma de la onda: círculos ondulados (seno),
+      para dejar el menor hueco posible. Al tocar una sale el nombre de la nota y se
+      encienden los bordes, menos cuanto más lejos; al soltar se apagan enseguida.
+      Las piezas tienen la forma de la onda: círculos ondulados (seno),
       triángulos, ruedas dentadas (sierra) y cuadrados. También se toca con el teclado
       del PC; se sale con `Esc`.
-      Al entrar avisa de los destellos y ofrece figuras sin movimiento
+      El botón "Notas" muestra u oculta los nombres.
+      Al entrar avisa de los destellos y ofrece entrar sin movimiento
 
 ### Segunda etapa: modificar audio
 
@@ -68,7 +72,7 @@ Cada tecla muestra también su nombre, para no depender solo del color.
 ## Decisiones tomadas (31-12-2026)
 
 1. **Para quién:** principiantes de cualquier edad, con los controles avanzados escondidos.
-2. **Colores:** los dos repartos, empezando por el cromático.
+2. **Colores:** tres repartos, empezando por el cromático.
 3. **Tecnología:** HTML, JavaScript y Web Audio, sin dependencias.
 
 ## Para retomar
@@ -100,7 +104,7 @@ la segunda etapa (modificar audio).
 | `js/musica.js` | Notas, escalas, colores y envolvente. Sin sonido ni pantalla |
 | `js/audio.js` | Motor de sonido con Web Audio |
 | `js/app.js` | Teclado, onda y controles |
-| `js/spaze.js` | Modo Spaze: piezas, figuras y animación |
+| `js/spaze.js` | Modo Spaze: piezas, bordes y animación |
 | `pruebas/` | Pruebas de `musica.js` y `spaze.js`: `node --test pruebas/` |
 
 ---

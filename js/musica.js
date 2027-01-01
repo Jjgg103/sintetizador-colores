@@ -57,12 +57,47 @@
 
   const luminancia = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 
+  // Un color elegido (#rrggbb) en OKLCH: claridad, saturación y tono en grados.
+  function hexAOklch(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const q = 0.0259040371 * l + 0.4072456426 * m - 0.4331498108 * s;
+    return {
+      L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      C: Math.hypot(a, q),
+      H: (Math.atan2(q, a) * 180) / Math.PI,
+    };
+  }
+
+  // Gama de un solo color: de Do a Si, de oscuro a claro, con un giro pequeño del
+  // tono para que se distingan mejor. "claro" es para dibujar sobre negro.
+  function tonoUnico(midi, hex, claro) {
+    const { C, H } = hexAOklch(hex);
+    const n = clase(midi);
+    return {
+      L: claro ? 0.55 + 0.032 * n : 0.37 + 0.034 * n + 0.024 * (octava(midi) - 1),
+      C: Math.min(C, 0.25),
+      H: H + (n - 5.5) * 2.2,
+    };
+  }
+
+  // "reparto" es uno de REPARTOS o, para la gama de un solo color, su #rrggbb.
   // Color de una nota: el tono depende de la nota; la claridad, de la octava.
-  function color(midi, reparto) {
+  function color(midi, reparto, claro = false) {
+    if (reparto[0] === '#') {
+      const { L, C, H } = tonoUnico(midi, reparto, claro);
+      return pintar(Math.min(0.95, L), C, H);
+    }
     const { tono, luz } = RUEDA[REPARTOS[reparto](clase(midi))];
-    const L = Math.min(0.95, 0.44 + 0.065 * (octava(midi) - 1) + luz);
+    return pintar(Math.min(0.95, 0.44 + 0.065 * (octava(midi) - 1) + luz), 0.19, tono);
+  }
+
+  function pintar(L, C, tono) {
     // Se baja la saturación hasta que el color existe en una pantalla sRGB.
-    let C = 0.19;
     let rgb = oklchALineal(L, C, tono);
     while (C > 0 && rgb.some((v) => v < -0.0005 || v > 1.0005)) {
       C -= 0.004;
@@ -83,7 +118,7 @@
   // Color para dibujar sobre negro: la misma nota, subida a una octava clara.
   function colorClaro(midi, reparto) {
     while (midi < 72) midi += 12;
-    return color(midi, reparto);
+    return color(midi, reparto, true);
   }
 
   // Nivel de la envolvente (0 a 1) t segundos después de pulsar.

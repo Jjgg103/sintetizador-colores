@@ -8,7 +8,7 @@
   const teclado = $('#teclado');
   const pantallaChica = matchMedia('(max-width: 700px)');
 
-  const estado = { reparto: 'cromatico', octava: 3, guia: false, only: false, todo: false, raiz: 0, escala: 'pentatonica' };
+  const estado = { reparto: 'cromatico', tono: '#2f6fe4', octava: 3, guia: false, only: false, todo: false, raiz: 0, escala: 'pentatonica' };
   const fuentes = new Map(); // qué dedo, ratón o tecla sostiene cada nota
   let letras = null; // letras reales del teclado, si el navegador las dice
 
@@ -31,7 +31,7 @@
     fuentes.set(fuente, midi);
     if (!yaSonaba) sinte.pulsar(midi);
     boton(midi)?.classList.add('suena');
-    spaze.encender(fuente, midi, ensayo ? 1 : 3);
+    spaze.encender(fuente, midi);
     actualizarSonando();
   }
 
@@ -318,9 +318,22 @@
     $('#frase-onda').textContent = FRASES_ONDA[v];
   });
   alElegir('reparto', (v) => {
-    estado.reparto = v;
+    $('#opciones-color').hidden = v !== 'uno';
+    pintarCon(v === 'uno' ? estado.tono : v);
+  });
+  function pintarCon(reparto) {
+    estado.reparto = reparto;
     dibujarTeclado();
     dibujarRaices();
+  }
+  function elegirTono(hex) {
+    estado.tono = hex;
+    pintarCon(hex);
+  }
+  alElegir('tono', (v) => { $('#otro-tono').value = v; elegirTono(v); });
+  $('#otro-tono').addEventListener('input', (e) => {
+    document.querySelectorAll('input[name="tono"]').forEach((r) => { r.checked = r.value === e.target.value; });
+    elegirTono(e.target.value);
   });
   alElegir('escala', (v) => {
     estado.escala = v;

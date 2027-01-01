@@ -74,3 +74,23 @@ test('Only: el seno pierde los graves y la sierra no', () => {
     }
   }
 });
+
+test('un solo color: 12 tonos distintos de la misma familia, legibles y más claros al subir', () => {
+  const luz = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((s, v, i) => s + v * [0.2, 0.7, 0.1][i], 0);
+  for (const base of ['#2f6fe4', '#f0569d', '#2fa34a', '#8a4fe0', '#e8701a', '#000000', '#ffffff', '#ffff00']) {
+    for (const pinta of [(m) => M.color(m, base), (m) => M.colorClaro(m, base)]) {
+      const tonos = Array.from({ length: 12 }, (_, i) => pinta(72 + i).hex);
+      assert.equal(new Set(tonos).size, 12, base);
+      for (let i = 1; i < 12; i++) assert.ok(luz(tonos[i]) > luz(tonos[i - 1]), `${base} ${tonos}`);
+    }
+    for (let m = 24; m <= 103; m++) assert.ok(M.color(m, base).contraste >= 4.5, `${base} ${m}`);
+  }
+  // Con azul manda el azul; con rosa, el rojo.
+  for (let m = 48; m < 72; m++) {
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [r, g, b] = rgb(M.color(m, '#2f6fe4').hex);
+    assert.ok(b > r && b > g, `azul ${m}: ${r},${g},${b}`);
+    const [r2, g2, b2] = rgb(M.color(m, '#f0569d').hex);
+    assert.ok(r2 > b2 && b2 > g2, `rosa ${m}: ${r2},${g2},${b2}`);
+  }
+});

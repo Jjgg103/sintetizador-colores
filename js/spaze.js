@@ -1,6 +1,6 @@
 // Spaze: la pantalla a oscuras, llena de piezas que suenan, con la forma de la
-// onda elegida y encajadas entre sí. De cada pieza
-// salen el nombre de la nota y figuras con esa misma forma.
+// onda elegida y encajadas entre sí. Al tocar
+// una sale el nombre de la nota y se encienden los bordes de alrededor.
 // Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic).
 (function (raiz) {
   'use strict';
@@ -118,7 +118,7 @@
       // Si no cabe, se repite la misma nota una octava más grave.
       if (rango) while (q.midi > max) q.midi -= 12;
     }
-    return { piezas, onda };
+    return { piezas, onda, paso: Math.sqrt(w * h) };
   }
 
   // 0 en el centro de la pieza, 1 en su borde y más de 1 fuera.
@@ -138,12 +138,12 @@
     return;
   }
 
-  // Un anillo cada 0,36 s: menos de 3 destellos por segundo y nota, por
-  // cuidado con las personas fotosensibles. Las notas agudas van más lentas y así sus
-  // figuras quedan más apretadas, igual que su onda.
-  const CADA = 0.36;
-  const VIDA = 3;
-  const MAX_ANILLOS = 160;
+  // Al tocar una pieza se encienden los bordes: el suyo entero y los de alrededor
+  // cada vez menos. En cada paso de distancia queda ALCANCE de la luz; al soltar,
+  // se apaga en APAGADO segundos.
+  const ALCANCE = 0.34;
+  const APAGADO = 0.7;
+  const MINIMO = 0.03; // por debajo ya no se ve
 
   raiz.crearSpaze = function ({ estado, sinte, tocar, soltar, soltarTodo, rango }) {
     const caja = document.querySelector('#spaze');
@@ -155,14 +155,15 @@
     const resto = [...document.querySelectorAll('body > header, body > main, body > footer')];
     const pincel = lienzo.getContext('2d');
     const calma = matchMedia('(prefers-reduced-motion: reduce)');
-    const encendidos = new Map(); // fuente -> { cuadro, tinta, proximo, faltan, suelta }
+    const encendidos = new Map(); // fuente -> { cuadro, midi, hex, fin }
     const elegido = new Map(); // fuente -> cuadro que se tocó con el dedo o ratón
     let malla = null;
-    let anillos = [];
+    let apagandose = []; // notas soltadas cuyos bordes aún se ven
     let nombres = [];
     let abierto = false;
     let avisando = false;
-    let quieto = false; // figuras sin movimiento, según lo elegido en el aviso
+    let conNombres = true; // si sale el nombre de cada nota
+    let quieto = false; // nombres sin movimiento, según lo elegido en el aviso
     let cuadroAnim = 0;
 
     const ahora = () => performance.now() / 1000;
@@ -188,6 +189,10 @@
         const nueva = buscar(e.midi, e.cuadro.x, e.cuadro.y);
         if (nueva) e.cuadro = nueva; else encendidos.delete(fuente);
       }
+      apagandose = apagandose.filter((e) => {
+        e.cuadro = buscar(e.midi, e.cuadro.x, e.cuadro.y);
+        return e.cuadro;
+      });
     }
 
     // La pieza de una nota más cercana a un punto. Si no está en esa octava, otra.
@@ -199,7 +204,7 @@
     }
 
     // La llama la aplicación cada vez que una nota empieza, venga de donde venga.
-    function encender(fuente, midi, figuras) {
+    function encender(fuente, midi) {
       if (!abierto) return;
       let cuadro = elegido.get(fuente);
       if (!cuadro) {
@@ -209,100 +214,75 @@
       }
       const t = ahora();
       const color = tinta(midi);
-      encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: quieto ? 1 : figuras, suelta: false });
+      encendidos.set(fuente, { cuadro, midi, hex: color.hex, fin: Infinity });
+      // Si se repite una nota, sustituye a la anterior en vez de amontonarse.
+      apagandose = apagandose.filter((e) => e.cuadro !== cuadro);
+      nombres = nombres.filter((n) => n.cuadro !== cuadro);
+      ayuda.classList.add('vista');
+      if (!conNombres) return;
       // En las medias piezas de los lados, el nombre se mete hacia dentro.
       const margen = cuadro.lado * 0.7;
       const x = Math.min(lienzo.clientWidth - margen, Math.max(margen, cuadro.x));
-      nombres.push({ x, y: cuadro.y, lado: cuadro.lado, salto: cuadro.ry + cuadro.lado * 0.3, texto: Musica.nombre(midi), hex: color.hex, inicio: t });
-      ayuda.classList.add('vista');
+      nombres.push({ cuadro, x, y: cuadro.y, lado: cuadro.lado, salto: cuadro.ry + cuadro.lado * 0.3, texto: Musica.nombre(midi), hex: color.hex, inicio: t });
     }
 
     function apagar(fuente) {
       const e = encendidos.get(fuente);
       if (!e) return;
-      // Un toque corto también suelta sus tres figuras.
       encendidos.delete(fuente);
-      if (e.faltan > 0) encendidos.set(Symbol('final'), { ...e, suelta: true });
+      apagandose.push({ ...e, fin: ahora() });
     }
 
-    // Deja trazada una pieza, lista para rellenarla.
-    function trazarPieza(q) {
+    // Traza una pieza; "dentro" la encoge esos píxeles, para que su borde no pise
+    // el de la vecina.
+    function trazarPieza(q, dentro = 0) {
+      const m = dentro / REDES[malla.onda].hueco;
+      const rx = q.rx - m;
+      const ry = (q.ry - m) * q.sentido;
       pincel.beginPath();
-      for (const [vx, vy] of CONTORNOS[malla.onda]) pincel.lineTo(q.x + vx * q.rx, q.y + vy * q.ry * q.sentido);
+      for (const [vx, vy] of CONTORNOS[malla.onda]) pincel.lineTo(q.x + vx * rx, q.y + vy * ry);
       pincel.closePath();
-    }
-
-    function emitir(t) {
-      for (const [fuente, e] of encendidos) {
-        if (t < e.proximo) continue;
-        if (e.faltan > 0 || (!e.suelta && !quieto)) {
-          const agudo = Math.min(1, Math.max(0, (e.midi - 36) / 60));
-          anillos.push({
-            x: e.cuadro.x, y: e.cuadro.y, sentido: e.cuadro.sentido,
-            hex: e.tinta.hex, inicio: t,
-            figura: malla.onda, radio: (e.cuadro.rx + e.cuadro.ry) / 2, veloz: 520 - 340 * agudo,
-          });
-          if (e.faltan > 0) e.faltan--;
-          e.proximo = t + CADA;
-        }
-        if (e.suelta && e.faltan === 0) encendidos.delete(fuente);
-      }
-      if (anillos.length > MAX_ANILLOS) anillos = anillos.slice(-MAX_ANILLOS);
     }
 
     function dibujar() {
       if (!abierto) return;
       cuadroAnim = requestAnimationFrame(dibujar);
       const t = ahora();
-      emitir(t);
-      anillos = anillos.filter((a) => t - a.inicio < VIDA);
+      apagandose = apagandose.filter((e) => t - e.fin < APAGADO);
       nombres = nombres.filter((n) => t - n.inicio < 1.8);
       pincel.globalAlpha = 1;
       pincel.fillStyle = '#060706';
       pincel.fillRect(0, 0, lienzo.clientWidth, lienzo.clientHeight);
 
-      for (const a of anillos) {
-        const edad = t - a.inicio;
-        a.r = quieto ? a.radio * 2.4 : a.radio + a.veloz * edad;
-        a.fuerza = Math.pow(1 - edad / VIDA, 1.4);
-      }
-
-      // Piezas oscuras, encendidas un momento por cada figura que las cruza.
+      pincel.fillStyle = '#181b19';
       for (const q of malla.piezas) {
         trazarPieza(q);
-        pincel.globalAlpha = 1;
-        pincel.fillStyle = '#181b19';
         pincel.fill();
-        if (quieto) continue;
-        for (const a of anillos) {
-          const dx = q.x - a.x;
-          const dy = (q.y - a.y) * a.sentido;
-          const d = Math.hypot(dx, dy) / FIGURAS[a.figura](Math.atan2(dy, dx));
-          const cerca = 1 - Math.abs(d - a.r) / (q.lado * 0.8);
-          if (cerca <= 0) continue;
-          pincel.globalAlpha = cerca * a.fuerza * 0.6;
-          pincel.fillStyle = a.hex;
-          pincel.fill();
-        }
       }
 
+      // Cada borde toma solo el color de la nota que más le llega: así, aunque
+      // suenen muchas, los colores no se suman.
+      const luces = [...encendidos.values(), ...apagandose].map((e) => ({
+        ...e, luz: e.fin === Infinity ? 1 : Math.pow(1 - (t - e.fin) / APAGADO, 2),
+      }));
       pincel.lineJoin = 'miter';
-      for (const a of anillos) {
-        pincel.globalAlpha = a.fuerza;
-        pincel.strokeStyle = a.hex;
-        pincel.lineWidth = 2 + 4 * a.fuerza;
-        pincel.beginPath();
-        for (const [vx, vy] of CONTORNOS[a.figura]) pincel.lineTo(a.x + vx * a.r, a.y + vy * a.r * a.sentido);
-        pincel.closePath();
-        pincel.stroke();
-      }
-
-      pincel.globalAlpha = 1;
-      for (const e of encendidos.values()) {
-        if (e.suelta) continue;
-        trazarPieza(e.cuadro);
-        pincel.fillStyle = e.tinta.hex;
-        pincel.fill();
+      if (luces.length) {
+        for (const q of malla.piezas) {
+          let fuerza = MINIMO;
+          let hex = null;
+          for (const e of luces) {
+            const pasos = Math.hypot(q.x - e.cuadro.x, q.y - e.cuadro.y) / malla.paso;
+            const f = e.luz * Math.pow(ALCANCE, pasos);
+            if (f > fuerza) { fuerza = f; hex = e.hex; }
+          }
+          if (!hex) continue;
+          const grosor = 1.5 + 4.5 * fuerza;
+          trazarPieza(q, grosor / 2);
+          pincel.globalAlpha = Math.min(1, fuerza * 1.1);
+          pincel.strokeStyle = hex;
+          pincel.lineWidth = grosor;
+          pincel.stroke();
+        }
       }
 
       pincel.textAlign = 'center';
@@ -411,7 +391,7 @@
       encendidos.clear();
       elegido.clear();
       dedos.clear();
-      anillos = [];
+      apagandose = [];
       nombres = [];
       caja.hidden = true;
       resto.forEach((el) => { el.inert = false; });
@@ -419,6 +399,12 @@
       abrirBoton.focus();
     }
 
+    const botonNotas = document.querySelector('#notas-spaze');
+    botonNotas.addEventListener('click', () => {
+      conNombres = !conNombres;
+      botonNotas.setAttribute('aria-pressed', conNombres);
+      if (!conNombres) nombres = [];
+    });
     abrirBoton.addEventListener('click', avisar);
     document.querySelector('#entrar-spaze').addEventListener('click', () => abrir(false));
     document.querySelector('#entrar-quieto').addEventListener('click', () => abrir(true));

@@ -42,8 +42,18 @@ output { font-variant-numeric: tabular-nums; color: var(--suave); }
 #sonando span { font-weight: 700; font-size: 1.1rem; padding: 2px 10px; border-radius: 4px; }
 
 /* Barra sobre el teclado */
-.barra, #opciones-guia { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 14px 0; }
-#opciones-guia { padding-top: 0; }
+.barra, #opciones-guia, #opciones-color { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 0; }
+#opciones-guia, #opciones-color { padding-top: 0; }
+#opciones-color > p { color: var(--suave); }
+.tonos label span::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .45em; border-radius: 50%; background: var(--color); box-shadow: 0 0 0 1.5px #fff; vertical-align: -.06em; }
+@media (min-width: 701px) and (max-width: 1400px) {
+  .barra { column-gap: 14px; }
+  .barra .opciones label span { padding-inline: 10px; }
+  .barra .octava { gap: 8px; }
+  .barra .octava button { padding-inline: 10px; }
+}
+.otro { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.otro input { width: 48px; height: 38px; padding: 3px; border: 1px solid var(--linea); border-radius: 5px; background: var(--claro); cursor: pointer; }
 #frase-only { padding-bottom: 14px; color: var(--suave); }
 #opciones-guia > p { color: var(--suave); }
 .opciones, .raices { display: flex; align-items: center; }
@@ -152,7 +162,10 @@ footer a { color: var(--tinta); }
   .formas { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
-  .barra, #opciones-guia { gap: 12px 20px; }
+  .barra, #opciones-guia, #opciones-color { gap: 12px 20px; }
+  .opciones label span { white-space: nowrap; }
+  .barra .opciones, .tonos { flex-wrap: wrap; row-gap: 6px; }
+  .barra .opciones legend, .tonos legend { width: 100%; }
   .tecla kbd { display: none; }
   .tecla .nota { font-size: 1rem; }
   .tecla.sostenido .nota { font-size: .74rem; }
@@ -166,7 +179,9 @@ footer a { color: var(--tinta); }
 }
 @media (max-width: 460px) {
   .controles { grid-template-columns: 1fr; }
-  .mandos { grid-template-columns: 1fr auto; }
+  .mandos { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .mandos button { padding-inline: 10px; }
+  .mandos label span { width: 38px; }
   #ayuda-spaze { display: none; }
 }
 @media (hover: none) and (pointer: coarse) { .con-teclado { display: none; } }
