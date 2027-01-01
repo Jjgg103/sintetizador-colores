@@ -58,3 +58,19 @@ test('sobre negro, las notas graves conservan su propio color', () => {
     for (let m = 24; m < 72; m++) assert.equal(M.colorClaro(m, r).hex, M.color(72 + M.clase(m), r).hex);
   }
 });
+
+test('Only: el seno pierde los graves y la sierra no', () => {
+  const min = (onda) => M.rangoAudible(onda, 0.7).min;
+  const min0 = (onda) => M.rangoAudible(onda, 1).min;
+  assert.ok(min('sine') > 43 && min('sine') <= 55, String(min('sine')));
+  assert.ok(min('sine') >= min('triangle') && min('triangle') > min('sawtooth'));
+  // Cerrar el filtro nunca hace audible un grave que no lo era.
+  for (const onda of ['sine', 'triangle', 'sawtooth', 'square']) {
+    for (let b = 0; b <= 1; b += 0.05) {
+      const r = M.rangoAudible(onda, b);
+      assert.ok(r.min >= min0(onda), `${onda} ${b}: ${r.min}`);
+      // Con menos de dos octavas, Spaze no podría repartir bien las notas.
+      assert.ok(r.max - r.min >= 24, `${onda} ${b}: ${r.min}-${r.max}`);
+    }
+  }
+});

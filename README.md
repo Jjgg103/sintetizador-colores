@@ -38,6 +38,9 @@ Cada tecla muestra también su nombre, para no depender solo del color.
       El eco empieza apagado y se enciende con su interruptor.
       Los avanzados están en "Más controles"
 - [x] Modo "Sin notas malas": solo suenan las notas de la escala elegida
+- [x] Modo "Only": solo da notas que se oyen bien, según la onda y el filtro. Está en la
+      página principal y en Spaze. Es un cálculo (oído y altavoz pequeño), no una medida
+      del altavoz real; se ajusta con `MARGEN` en `js/musica.js`
 
 - [x] **Spaze:** la pantalla se oscurece y se llena de piezas que suenan, encajadas
       para dejar el menor hueco posible. De cada una salen el nombre de la nota y figuras.
@@ -87,7 +90,8 @@ la segunda etapa (modificar audio).
 
 ### Sin probar todavía
 
-- Firefox, Safari y un móvil real. En iPhone quizá no haya pantalla completa.
+- Firefox y un móvil real. En iOS no se oía nada, quizá por el modo silencio del iPhone: está
+  corregido en `js/audio.js`, pero falta confirmarlo en uno. No hay pantalla completa.
 
 ## Código
 

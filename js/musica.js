@@ -101,9 +101,64 @@
     return 0;
   }
 
+  // Corte del filtro: de 120 Hz a unos 16 kHz, en pasos iguales para el oído.
+  const corte = (brillo) => 120 * Math.pow(2, brillo * 7);
+
+  /* ---------- Qué notas se oyen (modo Only) ---------- */
+
+  // Fuerza de cada armónico según la onda. El seno no tiene más que el primero:
+  // por eso sus graves se pierden y los de la sierra no.
+  const ARMONICOS = {
+    sine: (n) => (n === 1 ? 1 : 0),
+    triangle: (n) => (n % 2 ? 1 / (n * n) : 0),
+    sawtooth: (n) => 1 / n,
+    square: (n) => (n % 2 ? 1 / n : 0),
+  };
+  // Sensibilidad del oído (curva A): menos en los graves.
+  function oido(f) {
+    const q = f * f;
+    return (1.2589 * 12194 ** 2 * q * q)
+      / ((q + 20.6 ** 2) * Math.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2));
+  }
+  // Un altavoz pequeño, de portátil o móvil, apenas da sonido por debajo de 250 Hz.
+  const altavoz = (f) => 1 / Math.sqrt(1 + Math.pow(250 / f, 4));
+
+  // Lo fuerte que se percibe una nota, en decibelios (solo sirve para comparar).
+  function sonoridad(midi, onda, brillo) {
+    const f0 = frecuencia(midi);
+    const fc = corte(brillo);
+    let potencia = 0;
+    for (let n = 1; n <= 60 && n * f0 < 16000; n++) {
+      const f = n * f0;
+      const filtro = 1 / Math.sqrt(1 + Math.pow(f / fc, 4));
+      potencia += (ARMONICOS[onda](n) * filtro * altavoz(f) * oido(f)) ** 2;
+    }
+    return 10 * Math.log10(potencia);
+  }
+
+  // Primera y última nota que se oyen bien: las que no quedan más de MARGEN
+  // decibelios por debajo de la más fuerte con el filtro abierto. Si el filtro
+  // está tan cerrado que casi nada llega, quedan las dos octavas que mejor se oyen.
+  const MARGEN = 24;
+  function rangoAudible(onda, brillo) {
+    const todas = Array.from({ length: 80 }, (_, i) => 24 + i);
+    const abierto = todas.map((m) => sonoridad(m, onda, 1));
+    let umbral = Math.max(...abierto) - MARGEN;
+    // Cerrar el filtro nunca hace audible un grave que no lo era.
+    const notas = todas.slice(abierto.findIndex((db) => db >= umbral));
+    const niveles = notas.map((m) => sonoridad(m, onda, brillo));
+    for (;; umbral--) {
+      const oidas = notas.filter((_, i) => niveles[i] >= umbral);
+      const min = oidas[0];
+      const max = oidas[oidas.length - 1];
+      if (max - min >= 24) return { min, max };
+    }
+  }
+
   const Musica = {
     NOTAS, ESCALAS, REPARTOS, TECLAS_PC, clase, octava, nombre, esSostenido,
     frecuencia, enEscala, color, colorClaro, nivelEnvolvente, inicioEstable,
+    corte, sonoridad, rangoAudible,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Musica;
   else raiz.Musica = Musica;

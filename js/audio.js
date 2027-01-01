@@ -7,6 +7,33 @@
   // Sierra y cuadrada suenan más fuerte con la misma amplitud: se compensa.
   const NIVEL_ONDA = { sine: 0.26, triangle: 0.28, sawtooth: 0.15, square: 0.12 };
 
+  // En iPhone y iPad, el modo silencio calla el sonido de Web Audio, pero no el de
+  // un reproductor. Los iOS recientes dejan pedirlo (audioSession); en los demás
+  // se consigue con un audio mudo en bucle.
+  const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let mudo = null;
+  function saltarSilencio() {
+    if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; }
+    if (!esIOS) return;
+    if (!mudo) {
+      const n = 8000; // un segundo de silencio, en WAV de 8 bits
+      const wav = new DataView(new ArrayBuffer(44 + n));
+      const texto = (i, s) => [...s].forEach((c, k) => wav.setUint8(i + k, c.charCodeAt(0)));
+      texto(0, 'RIFF'); wav.setUint32(4, 36 + n, true); texto(8, 'WAVEfmt ');
+      wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+      wav.setUint32(24, n, true); wav.setUint32(28, n, true);
+      wav.setUint16(32, 1, true); wav.setUint16(34, 8, true);
+      texto(36, 'data'); wav.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128);
+      mudo = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' })));
+      mudo.loop = true;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) mudo.pause(); });
+    }
+    // Fuera de un toque válido se rechaza; se repite al levantar el dedo.
+    if (mudo.paused) mudo.play().catch(() => {});
+  }
+
   class Sinte {
     constructor() {
       this.ctx = null;
@@ -21,6 +48,7 @@
 
     // El navegador solo deja sonar después de un gesto de la persona.
     despertar() {
+      saltarSilencio();
       if (!this.ctx) this.crear();
       if (this.ctx.state === 'running') return;
       this.ctx.resume().then(() => {
@@ -71,8 +99,7 @@
       const poner = (param, valor) => (deGolpe
         ? param.setValueAtTime(valor, t)
         : param.setTargetAtTime(valor, t, 0.02));
-      // De 120 Hz a unos 16 kHz, en pasos iguales para el oído.
-      poner(this.filtro.frequency, Math.min(120 * Math.pow(2, a.brillo * 7), this.ctx.sampleRate / 2.2));
+      poner(this.filtro.frequency, Math.min(Musica.corte(a.brillo), this.ctx.sampleRate / 2.2));
       poner(this.filtro.Q, a.resonancia);
       poner(this.retardo.delayTime, a.ecoTiempo);
       poner(this.repeticion.gain, a.ecoRepeticion);

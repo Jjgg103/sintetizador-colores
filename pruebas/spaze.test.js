@@ -1,6 +1,7 @@
 // Pruebas de la geometría de Spaze. Se corren con: node --test pruebas/
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Musica = require('../js/musica.js');
 const { FIGURAS, CONTORNOS, repartir, lejania, piezaEn } = require('../js/spaze.js');
 
 test('cada figura tiene su contorno sobre su propio radio', () => {
@@ -64,6 +65,25 @@ test('las piezas caben y todas las notas se oyen bien', () => {
             }
             assert.ok(q.midi >= 12 && q.midi <= 108, `${onda} ${w}x${h} octava ${octava}: ${q.midi}`);
             assert.ok(pasos.includes(q.midi % 12));
+          }
+        }
+      }
+    }
+  }
+});
+
+test('en modo Only, todas las piezas de Spaze se oyen', () => {
+  const escalas = [[...Array(12).keys()], ...Object.values(Musica.ESCALAS).map((e) => e.pasos)];
+  for (const [w, h] of PANTALLAS) {
+    for (const onda of ONDAS) {
+      for (const brillo of [0, 0.3, 0.7, 1]) {
+        const r = Musica.rangoAudible(onda, brillo);
+        for (const pasos of escalas) {
+          for (const base of [12, 36, 47, 71]) {
+            for (const q of repartir(w, h, pasos, base, onda, r).piezas) {
+              assert.ok(q.midi >= r.min && q.midi <= r.max, `${onda} ${brillo}: ${q.midi}`);
+              assert.ok(pasos.includes((q.midi - base + 120) % 12));
+            }
           }
         }
       }

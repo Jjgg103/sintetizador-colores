@@ -8,13 +8,17 @@
   const teclado = $('#teclado');
   const pantallaChica = matchMedia('(max-width: 700px)');
 
-  const estado = { reparto: 'cromatico', octava: 3, guia: false, raiz: 0, escala: 'pentatonica' };
+  const estado = { reparto: 'cromatico', octava: 3, guia: false, only: false, raiz: 0, escala: 'pentatonica' };
   const fuentes = new Map(); // qué dedo, ratón o tecla sostiene cada nota
   let letras = null; // letras reales del teclado, si el navegador las dice
 
   /* ---------- Notas ---------- */
 
-  const permitida = (midi) => !estado.guia || Musica.enEscala(midi, estado.raiz, estado.escala);
+  // En modo Only, primera y última nota que se oyen bien con la onda y el filtro.
+  const rango = () => (estado.only ? Musica.rangoAudible(sinte.ajustes.onda, sinte.ajustes.brillo) : null);
+  const audible = (midi, r = rango()) => !r || (midi >= r.min && midi <= r.max);
+  const permitida = (midi, r) => audible(midi, r)
+    && (!estado.guia || Musica.enEscala(midi, estado.raiz, estado.escala));
   const sostenida = (midi) => [...fuentes.values()].includes(midi);
   const boton = (midi) => teclado.querySelector(`[data-midi="${midi}"]`);
 
@@ -43,7 +47,7 @@
 
   const soltarTodo = () => [...fuentes.keys()].forEach(soltar);
 
-  const spaze = crearSpaze({ estado, sinte, tocar, soltar, soltarTodo });
+  const spaze = crearSpaze({ estado, sinte, tocar, soltar, soltarTodo, rango });
 
   /* ---------- Teclado en pantalla ---------- */
 
@@ -54,7 +58,16 @@
     return (letras?.get(codigo) || codigo.replace(/^(Key|Digit)/, '')).toUpperCase();
   }
 
+  // Octavas a las que se puede ir; en modo Only, las que tienen algo que se oiga.
+  function topes(r) {
+    const limitar = (o) => Math.min(5, Math.max(1, o));
+    return r ? [limitar(Musica.octava(r.min)), limitar(Musica.octava(r.max))] : [1, 5];
+  }
+
   function dibujarTeclado() {
+    const r = rango();
+    const [menor, mayor] = topes(r);
+    estado.octava = Math.min(mayor, Math.max(menor, estado.octava));
     const base = primera();
     const total = cuantas();
     const blancas = Array.from({ length: total }, (_, i) => base + i).filter((m) => !Musica.esSostenido(m)).length;
@@ -74,7 +87,7 @@
       b.style.setProperty('--texto', texto);
       b.style.setProperty('--col', columna);
       if (!sostenido) columna++;
-      const apagada = !permitida(midi);
+      const apagada = !permitida(midi, r);
       b.classList.toggle('apagada', apagada);
       b.classList.toggle('suena', sostenida(midi));
       if (apagada) b.setAttribute('aria-disabled', 'true');
@@ -88,12 +101,20 @@
       teclado.append(b);
     }
     $('#rango').textContent = `Do ${estado.octava} a Do ${estado.octava + (total - 1) / 12}`;
-    $('#bajar').disabled = estado.octava <= 1;
-    $('#subir').disabled = estado.octava >= 5;
+    $('#bajar').disabled = estado.octava <= menor;
+    $('#subir').disabled = estado.octava >= mayor;
+  }
+
+  // Al cambiar la onda, el filtro o el modo Only cambia qué notas se oyen.
+  function revisarAudibles() {
+    for (const [fuente, midi] of [...fuentes]) if (!permitida(midi)) soltar(fuente);
+    dibujarTeclado();
+    spaze.medir();
   }
 
   function moverOctava(paso) {
-    const nueva = Math.min(5, Math.max(1, estado.octava + paso));
+    const [menor, mayor] = topes(rango());
+    const nueva = Math.min(mayor, Math.max(menor, estado.octava + paso));
     if (nueva === estado.octava) return;
     estado.octava = nueva;
     dibujarTeclado();
@@ -123,8 +144,12 @@
     addEventListener(tipo, (e) => {
       if (!punteros.delete(e.pointerId)) return;
       soltar('p' + e.pointerId);
-      sinte.despertar(); // con el dedo, el permiso de sonido llega al levantarlo
     });
+  }
+  // En iPhone y iPad el sonido solo se permite al levantar el dedo, nunca al
+  // apoyarlo. Se pide en cualquier parte de la página, también en Spaze.
+  for (const tipo of ['touchend', 'pointerup', 'click']) {
+    addEventListener(tipo, () => sinte.despertar(), { capture: true, passive: true });
   }
   teclado.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -262,6 +287,7 @@
       const v = c.de(Number(entrada.value));
       sinte.ajustar(nombre, v);
       pintar(v);
+      if (nombre === 'brillo' && estado.only) revisarAudibles();
     });
   }
 
@@ -285,7 +311,7 @@
 
   alElegir('forma', (v) => {
     sinte.ajustar('onda', v);
-    spaze.medir();
+    revisarAudibles();
     $('#frase-onda').textContent = FRASES_ONDA[v];
   });
   alElegir('reparto', (v) => {
@@ -326,6 +352,15 @@
     $('#opciones-guia').hidden = !estado.guia;
     dibujarTeclado();
   });
+  function activarOnly(si) {
+    estado.only = si;
+    $('#only').checked = si;
+    $('#only-spaze').setAttribute('aria-pressed', si);
+    $('#frase-only').hidden = !si;
+    revisarAudibles();
+  }
+  $('#only').addEventListener('change', (e) => activarOnly(e.target.checked));
+  $('#only-spaze').addEventListener('click', () => activarOnly(!estado.only));
   $('#bajar').addEventListener('click', () => moverOctava(-1));
   $('#subir').addEventListener('click', () => moverOctava(1));
   pantallaChica.addEventListener('change', () => { soltarTodo(); dibujarTeclado(); });

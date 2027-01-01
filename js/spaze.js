@@ -79,7 +79,8 @@
   // Llena el espacio de piezas y le da una nota a cada una: hacia la derecha se
   // sube un paso de la escala; hacia arriba, un salto pequeño.
   // De cada pieza: x, y es su centro; rx, ry, su tamaño; sentido -1, si va invertida.
-  function repartir(ancho, alto, pasos, base, onda) {
+  // Con "rango" (modo Only), todas las notas quedan entre rango.min y rango.max.
+  function repartir(ancho, alto, pasos, base, onda, rango) {
     const red = REDES[onda];
     const { columnas, filas, ex, ey } = medidas(ancho, alto, red);
     const salto = pasos.length === 12 ? 5 : pasos.length >= 7 ? 3 : 2;
@@ -108,8 +109,15 @@
       }
     }
     const mayor = nota(Math.max(...piezas.map((q) => q.grado)));
-    while (base + mayor > 103 && base > 24) base -= 12;
-    for (const q of piezas) q.midi = base + nota(q.grado);
+    const min = rango ? rango.min : 24;
+    const max = rango ? rango.max : 103;
+    if (rango) while (base < min) base += 12;
+    while (base + mayor > max && base - 12 >= min) base -= 12;
+    for (const q of piezas) {
+      q.midi = base + nota(q.grado);
+      // Si no cabe, se repite la misma nota una octava más grave.
+      if (rango) while (q.midi > max) q.midi -= 12;
+    }
     return { piezas, onda };
   }
 
@@ -137,7 +145,7 @@
   const VIDA = 3;
   const MAX_ANILLOS = 160;
 
-  raiz.crearSpaze = function ({ estado, sinte, tocar, soltar, soltarTodo }) {
+  raiz.crearSpaze = function ({ estado, sinte, tocar, soltar, soltarTodo, rango }) {
     const caja = document.querySelector('#spaze');
     const lienzo = document.querySelector('#espacio');
     const ayuda = document.querySelector('#ayuda-spaze');
@@ -170,7 +178,7 @@
       pincel.setTransform(escala, 0, 0, escala, 0, 0);
       const pasos = estado.guia ? Musica.ESCALAS[estado.escala].pasos : [...Array(12).keys()];
       const base = estado.octava * 12 + (estado.guia ? estado.raiz : 0);
-      malla = repartir(ancho, alto, pasos, base, sinte.ajustes.onda);
+      malla = repartir(ancho, alto, pasos, base, sinte.ajustes.onda, rango());
       // Las notas que siguen sonando pasan a su pieza nueva.
       for (const [fuente, q] of elegido) {
         const nueva = buscar(q.midi, q.x, q.y);
@@ -346,7 +354,6 @@
         if (!dedos.delete(e.pointerId)) return;
         elegido.delete('s' + e.pointerId);
         soltar('s' + e.pointerId);
-        sinte.despertar();
       });
     }
     lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -386,7 +393,9 @@
       medir();
       lienzo.focus();
       // Si el navegador no permite pantalla completa, se queda en la ventana.
-      caja.requestFullscreen?.()
+      // En iPad no se pide: allí, arrastrar el dedo hacia abajo saca de ella.
+      const ipad = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      if (!ipad) caja.requestFullscreen?.()
         .then(() => { if (!abierto) document.exitFullscreen(); })
         .catch(() => {});
       cancelAnimationFrame(cuadroAnim);
