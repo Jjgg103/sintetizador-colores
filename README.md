@@ -96,8 +96,8 @@ cerrar la página, y dura como mucho tres minutos.
 
 ## Para retomar
 
-**Estado (31-12-2026):** la primera versión está publicada y probada en un iPhone. El
-reconocimiento está hecho, pero **sin confirmar en git ni publicar**.
+**Estado (01-01-2027):** la primera versión está publicada y probada en un iPhone. El
+reconocimiento está hecho en la rama `reconocimiento`, **sin pasar a `main` ni publicar**.
 
 **Lo siguiente:** ensayar "Tocar lo que se oyó" con «Demasiado fanfarrón», de Pickle y Maní:
 
