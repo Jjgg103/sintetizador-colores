@@ -199,7 +199,7 @@
     }
 
     // La llama la aplicación cada vez que una nota empieza, venga de donde venga.
-    function encender(fuente, midi) {
+    function encender(fuente, midi, figuras) {
       if (!abierto) return;
       let cuadro = elegido.get(fuente);
       if (!cuadro) {
@@ -209,7 +209,7 @@
       }
       const t = ahora();
       const color = tinta(midi);
-      encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: quieto ? 1 : 3, suelta: false });
+      encendidos.set(fuente, { cuadro, midi, tinta: color, proximo: t, faltan: quieto ? 1 : figuras, suelta: false });
       // En las medias piezas de los lados, el nombre se mete hacia dentro.
       const margen = cuadro.lado * 0.7;
       const x = Math.min(lienzo.clientWidth - margen, Math.max(margen, cuadro.x));

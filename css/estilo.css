@@ -115,6 +115,9 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--tinta); outlin
 .tecla .nota { font-weight: 700; font-size: 1.15rem; }
 .tecla.sostenido .nota { font-size: .88rem; }
 .tecla kbd { font-size: .88rem; font-weight: 400; }
+.todo .tecla .nota { font-size: .8rem; }
+.todo .tecla.sostenido .nota { font-size: .6rem; }
+.todo .tecla kbd { font-size: .72rem; }
 .tecla.suena { transform: translateY(6px); box-shadow: inset 0 0 0 5px #fff; }
 .tecla.sostenido.suena { box-shadow: inset 0 0 0 4px #fff, 0 0 0 3px var(--negro); }
 .tecla:focus-visible { outline: 3px solid #fff; outline-offset: -7px; z-index: 2; }

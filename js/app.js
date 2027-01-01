@@ -8,7 +8,7 @@
   const teclado = $('#teclado');
   const pantallaChica = matchMedia('(max-width: 700px)');
 
-  const estado = { reparto: 'cromatico', octava: 3, guia: false, only: false, raiz: 0, escala: 'pentatonica' };
+  const estado = { reparto: 'cromatico', octava: 3, guia: false, only: false, todo: false, raiz: 0, escala: 'pentatonica' };
   const fuentes = new Map(); // qué dedo, ratón o tecla sostiene cada nota
   let letras = null; // letras reales del teclado, si el navegador las dice
 
@@ -22,15 +22,16 @@
   const sostenida = (midi) => [...fuentes.values()].includes(midi);
   const boton = (midi) => teclado.querySelector(`[data-midi="${midi}"]`);
 
-  function tocar(fuente, midi) {
+  // "ensayo": la toca la canción de ensayo, que suena entera aunque haya notas apagadas.
+  function tocar(fuente, midi, ensayo = false) {
     if (fuentes.get(fuente) === midi) return;
     soltar(fuente);
-    if (!permitida(midi)) return;
+    if (!ensayo && !permitida(midi)) return;
     const yaSonaba = sostenida(midi);
     fuentes.set(fuente, midi);
     if (!yaSonaba) sinte.pulsar(midi);
     boton(midi)?.classList.add('suena');
-    spaze.encender(fuente, midi);
+    spaze.encender(fuente, midi, ensayo ? 1 : 3);
     actualizarSonando();
   }
 
@@ -68,8 +69,10 @@
     const r = rango();
     const [menor, mayor] = topes(r);
     estado.octava = Math.min(mayor, Math.max(menor, estado.octava));
-    const base = primera();
-    const total = cuantas();
+    const todo = estado.todo && !pantallaChica.matches; // cinco octavas y media, para el ensayo
+    const base = todo ? 24 : primera();
+    const total = todo ? 66 : cuantas();
+    teclado.classList.toggle('todo', todo);
     const blancas = Array.from({ length: total }, (_, i) => base + i).filter((m) => !Musica.esSostenido(m)).length;
     teclado.style.setProperty('--blancas', blancas);
     teclado.replaceChildren();
@@ -93,14 +96,14 @@
       if (apagada) b.setAttribute('aria-disabled', 'true');
       b.setAttribute('aria-label', `${Musica.nombre(midi)} ${Musica.octava(midi)}`);
       const pc = document.createElement('kbd');
-      pc.textContent = letraDe(Musica.TECLAS_PC[i]);
+      pc.textContent = midi >= primera() && midi < primera() + cuantas() ? letraDe(Musica.TECLAS_PC[midi - primera()]) : '';
       const nota = document.createElement('span');
       nota.className = 'nota';
       nota.textContent = Musica.nombre(midi);
       b.append(pc, nota);
       teclado.append(b);
     }
-    $('#rango').textContent = `Do ${estado.octava} a Do ${estado.octava + (total - 1) / 12}`;
+    $('#rango').textContent = `Do ${estado.octava} a Do ${estado.octava + (cuantas() - 1) / 12}`;
     $('#bajar').disabled = estado.octava <= menor;
     $('#subir').disabled = estado.octava >= mayor;
   }
@@ -369,6 +372,21 @@
   dibujarTeclado();
   dibujarOnda();
   navigator.keyboard?.getLayoutMap?.().then((m) => { letras = m; dibujarTeclado(); }).catch(() => {});
+
+  // Ensayo de canciones: solo al abrir la página desde el propio equipo, si existe
+  // Sounds/ensayo.js. Esa carpeta no se publica.
+  if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) {
+    window.colores = {
+      tocar: (fuente, midi) => tocar(fuente, midi, true),
+      soltar,
+      verTodo(si) { estado.todo = si; dibujarTeclado(); },
+      async despertar() { sinte.despertar(); await sinte.ctx.resume(); },
+      get avisando() { return spaze.avisando; },
+    };
+    const guion = document.createElement('script');
+    guion.src = 'Sounds/ensayo.js';
+    document.body.append(guion);
+  }
 
   window.sinte = sinte; // a mano para las pruebas y para curiosear en la consola
 })();
